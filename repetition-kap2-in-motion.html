@@ -1,0 +1,1630 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Repetition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;600;800&display=swap">
+<style>
+/* Chapter 2 problems. Percent: purple = andel and f.f., orange = del, förändring and nya, blue = hel, start and gamla.
+   Graphs: orange = x, blue = y, purple = lines and points. Green = highlighting and the step being done. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#172031; --mute:#7D879A; --rule:#D3D9E2; --dim:rgba(16,22,34,.16);
+  --cA:#DD5F0B; --cB:#2357D4; --cF:#0E8A5A; --cO:#7A3FD8;
+  --font:'Azeret Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1015; --panel:#161A21; --ink:#E6E9EF; --mute:#77839A; --rule:#2B323E; --dim:rgba(0,0,0,.45);
+  --cA:#FF8A42; --cB:#6E97FF; --cF:#34C98A; --cO:#B08CFF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1015; --panel:#161A21; --ink:#E6E9EF; --mute:#77839A; --rule:#2B323E; --dim:rgba(0,0,0,.45);
+  --cA:#FF8A42; --cB:#6E97FF; --cF:#34C98A; --cO:#B08CFF; color-scheme:dark}
+
+body{margin:0;font-size:14px;background:var(--bg);color:var(--ink);font-family:var(--font)}
+[hidden]{display:none!important}
+.wrap{max-width:936px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:36px 72px;display:flex;flex-direction:column;gap:44px}
+.top{display:flex;flex-direction:column;align-items:center;gap:18px}
+.titles{text-align:center}
+.titles h1{font:800 clamp(28px,5.5vw,46px)/1.1 var(--font);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.titles .by{margin:8px 0 0;font-size:15px;color:var(--mute);letter-spacing:.02em}
+.dimmer{position:fixed;inset:0;background:var(--dim);opacity:0;pointer-events:none;transition:opacity 2s;z-index:1}
+body.focusing .dimmer{opacity:1}
+.top,.sec,.note{position:relative;transition:opacity 2s}
+body.focusing .dimmer,body.focusing .top,body.focusing .sec,body.focusing .note{transition-duration:.9s}
+body.focusing .top,body.focusing .sec:not(.active),body.focusing .note{opacity:.4}
+.sec.active{z-index:2}
+.ops{font-size:clamp(48px,11vw,96px);font-weight:800;letter-spacing:.12em;line-height:1}
+.legend{display:flex;justify-content:center}
+.legend svg{width:min(380px,100%);height:auto}
+.dmbox{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dmbox .q{font:800 18px/1 var(--font);color:var(--mute)}
+.dmbox div{display:flex;gap:8px}
+.dmbox button{font:600 15px/1 var(--font);padding:7px 11px;border-radius:12px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.dmbox button[aria-pressed="true"]{border:2px solid var(--ink)}
+.sec{display:grid;grid-template-columns:152px minmax(0,1fr);gap:16px;align-items:start}
+.glyph{display:flex;justify-content:center;padding-top:10px}
+.glyph svg{width:80px;height:72px}
+@media (max-width:640px){.sec{grid-template-columns:minmax(0,1fr)}.glyph{justify-content:flex-start;padding-top:0}.glyph svg{width:56px;height:50px}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:16px;overflow:hidden;min-width:0}
+svg.stage{display:block;width:100%;height:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--rule);align-items:center}
+.exs{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
+.card button{font:600 17px/1 var(--font);padding:9px 16px;border-radius:14px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:opacity .6s,filter .6s,border-color .3s}
+.card button:hover:not(:disabled){border-color:var(--mute)}
+.card button.on{border:2px solid var(--ink)}
+.card button:disabled{opacity:.3;filter:grayscale(1);cursor:not-allowed}
+.bar .replay{font-size:22px;padding:8px 14px;align-self:stretch;min-width:52px}
+.ctl{display:grid;grid-template-columns:auto auto;gap:8px;align-self:stretch}
+.ctl[hidden]{display:none}
+.ctl .replay{min-height:44px}
+.ctl .spd{font-size:15px;font-variant-numeric:tabular-nums;width:64px;padding-left:0;padding-right:0}
+.ctl .skip svg{width:22px;height:16px}
+.bar .pp[aria-pressed="true"]{border:2px solid var(--cF);color:var(--cF)}
+button:focus-visible{outline:3px solid var(--cB);outline-offset:2px}
+.kA{color:var(--cA)} .kB{color:var(--cB)} .kO{color:var(--cO)}
+/* stage 2 buttons */
+.meth{display:flex;flex-direction:column;gap:8px;padding-right:12px;margin-right:4px;border-right:1px solid var(--rule);align-self:stretch;justify-content:center}
+.meth button{padding:7px 12px;min-width:64px}
+.meth button[aria-pressed="true"]{border:2px solid var(--ink)}
+.exs2{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.erow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.erow .ric{width:34px;height:30px;flex:none}
+.card .exs2 button{font-size:15px;padding:7px 12px;min-height:44px}
+.card button svg{display:block}
+.mf{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:.85em}
+.mf>span:first-child{border-bottom:1.5px solid currentColor;padding:0 2px 2px}
+.mf>span:last-child{padding:2px 2px 0}
+
+svg text{font-family:var(--font);font-weight:600}
+.w{fill:var(--ink);font-size:26px;transition:fill .5s}
+.w.cA{fill:var(--cA)} .w.cB{fill:var(--cB)} .w.cO{fill:var(--cO)} .w.cF{fill:var(--cF)} .w.hot{fill:var(--cF)}
+.bl{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;transition:stroke .5s,stroke-width .5s}
+.bl.hot{stroke:var(--cF);stroke-width:5}
+.tri{fill:none;stroke:var(--mute);stroke-width:2;stroke-linejoin:round}
+.ring{fill:none;stroke:var(--cF);stroke-width:2.5}
+.whole{fill:none;stroke:var(--cB);stroke-width:2.5}
+.dt{fill:var(--ink);transition:fill .6s}
+.dt.cA{fill:var(--cA)} .dt.cB{fill:var(--cB)} .dt.cO{fill:var(--cO)}
+.pieb{fill:var(--panel)}
+.pies{fill:var(--mute);fill-opacity:.45;transition:fill .6s,fill-opacity .6s}
+.pies.cO{fill:var(--cO);fill-opacity:.85}
+.piel{stroke:var(--ink);stroke-width:1;stroke-opacity:.5}
+.pieo{fill:none;stroke:var(--ink);stroke-width:1.6}
+.cbody{fill:var(--bg);stroke:var(--mute);stroke-width:1.5}
+.cdisp{fill:var(--panel);stroke:var(--rule);stroke-width:1.5}
+.ckey{fill:var(--panel);stroke:var(--rule);stroke-width:1.2}
+.cexp{fill:var(--mute);font-size:13px}
+.lg text{font-size:15px}
+.lg .t{fill:var(--ink)} .lg .tA{fill:var(--cA)} .lg .tB{fill:var(--cB)} .lg .tO{fill:var(--cO)}
+.lg .cell{fill:var(--cA);fill-opacity:.85}
+.lg .out{fill:none;stroke:var(--ink);stroke-width:1.5}
+.lg .cut{stroke:var(--mute);stroke-width:1}
+.lg .brA{fill:none;stroke:var(--cA);stroke-width:1.5}
+.lg .brB{fill:none;stroke:var(--cB);stroke-width:1.5}
+.lg .fb{stroke:var(--ink);stroke-width:1.5}
+.gl{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.gt{font-family:var(--font);font-weight:800;font-size:15px}
+.gt.a{fill:var(--cO)} .gt.d{fill:var(--cA)} .gt.h{fill:var(--cB)} .gt.m{fill:var(--mute)}
+.gd{fill:var(--ink)} .gd.a{fill:var(--cA)}
+.home{align-self:flex-start;margin-bottom:-24px;font:600 14px/1 var(--font);padding:9px 14px;border-radius:14px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);text-decoration:none;position:relative;transition:opacity 2s,border-color .3s}
+.home:hover{border-color:var(--mute)}
+.home:focus-visible{outline:3px solid var(--cB);outline-offset:2px}
+body.focusing .home{opacity:.4;transition-duration:.9s}
+.note{max-width:62ch;margin:0 auto;text-align:center;font-size:13px;line-height:1.6;color:var(--mute)}
+.note p{margin:0}
+.cn{stroke:var(--mute);stroke-width:1.6;stroke-linecap:round}
+.bl.cF{stroke:var(--cF)}
+.sgn{fill:none;stroke:var(--ink);stroke-linecap:round}
+.sgn.cO{stroke:var(--cO)} .sgn.cA{stroke:var(--cA)} .sgn.cB{stroke:var(--cB)}
+.card .exs button,.card .exs2 button{gap:6px}
+.gtx{font:800 30px var(--font);fill:var(--ink)} .gtx.b{fill:var(--cB)}
+.axl{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}
+.axh{fill:var(--ink)}
+.tk{stroke:var(--ink);stroke-width:1.8}
+.tkp{fill:none;stroke:var(--ink);stroke-width:1.8}
+.grd{fill:none;stroke:var(--rule);stroke-width:1}
+.arcg{fill:none;stroke:var(--cF);stroke-width:2.5;stroke-linecap:round}
+.dsA{stroke:var(--cA);stroke-width:2;stroke-dasharray:6 5}
+.dsB{stroke:var(--cB);stroke-width:2;stroke-dasharray:6 5}
+.mvA{stroke:var(--cA);stroke-width:4;stroke-linecap:round}
+.mvB{stroke:var(--cB);stroke-width:4;stroke-linecap:round}
+.pt{fill:var(--cO);stroke:var(--panel);stroke-width:2}
+.org{fill:var(--ink)}
+.oarr{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.crv{fill:none;stroke:var(--cO);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.qd{fill:var(--cO);fill-opacity:.07}
+.tbl{fill:none;stroke:var(--mute);stroke-width:1.5}
+.w.cM{fill:var(--mute)}
+.sc{display:inline-flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:14px;line-height:1}
+.sc>span{display:flex} .sc i{font-style:normal;display:inline-block;text-align:left}
+.card .exs button{min-height:48px}
+.qn{font:800 11px var(--font);fill:currentColor;text-anchor:middle}
+.spk{fill:none;stroke:var(--cO);stroke-width:2.2;stroke-linecap:round}
+.spt{fill:var(--cO)}
+.lin{fill:none;stroke:var(--cO);stroke-width:3;stroke-linecap:round}
+.ptg{fill:var(--cF);stroke:var(--panel);stroke-width:2}
+.dxl{stroke:var(--cA);stroke-width:4;stroke-linecap:round}
+.dyl{stroke:var(--cB);stroke-width:4;stroke-linecap:round}
+.tbx{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.card .exs button{font-size:16px}
+.glyph svg{overflow:visible}
+.axg{stroke:var(--cF);stroke-width:5;stroke-linecap:round;stroke-opacity:.7}
+.rul{stroke:var(--cF);stroke-width:5;stroke-linecap:round;stroke-dasharray:1 10}
+.mk{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.mk.ok{stroke:var(--cF)} .mk.no{stroke:var(--mute)}
+.rct{fill:var(--cO);fill-opacity:.14;stroke:var(--cO);stroke-width:2}
+.rcd{fill:none;stroke:var(--mute);stroke-width:2;stroke-dasharray:6 5}
+.pnr{font:800 44px var(--font);fill:var(--ink)}
+.cexp{font-size:11px}
+.test{margin:0;font:600 clamp(17px,3vw,21px)/1.4 var(--font);text-align:center;text-wrap:balance}
+.test a{color:var(--ink);text-decoration-color:var(--mute);text-underline-offset:4px}
+.test a:hover{text-decoration-color:var(--ink)}
+.test a:focus-visible{outline:3px solid var(--cB);outline-offset:4px}
+@media (max-width:640px){.glyph svg{height:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="dimmer" aria-hidden="true"></div>
+  <a class="home" href="index.html" lang="sv">← Tillbaks till menyn</a>
+  <header class="top">
+    <div class="titles"><h1 lang="en">Wordless explanations</h1><p class="by" lang="en">by Niklas Jonsson Kaino</p></div>
+    <p class="test"><a href="https://www.matematikxyz.com/larare/ewExternalFiles/Z%20Repetition%20Kap%202%20v-4.pdf" target="_blank" rel="noopener">Repetition, kapitel 2 - Matematik Z</a></p>
+    <div class="dmbox"><span class="q" aria-hidden="true">?</span><div>
+      <button data-dm="," aria-pressed="true">0,5</button><button data-dm="." aria-pressed="false">0.5</button></div></div>
+  </header>
+
+  <footer class="note" lang="en">
+    <p>The dot (·) is used for multiplication instead of the cross (×), so it can't be confused with the variable x.</p>
+    <p>The slash (/) is used for division instead of the obelus (÷), so it can't be confused with the plus sign (+).</p>
+  </footer>
+</div>
+
+<script>
+const RM=false;
+const NS='http://www.w3.org/2000/svg';
+let DM=',', METHOD='f';
+try{DM=localStorage.getItem('adh-dm')||','; METHOD=localStorage.getItem('adh-m')||'f';}catch(e){}
+// numbers are written with a comma in the code; shown with the chosen decimal mark
+const fmt=s=>String(s).replace(/(\d),(\d)/g,'$1'+DM+'$2');
+
+/* ---------- clock: one virtual time that stops while paused ---------- */
+let clock=0, last=null, paused=false, SPEED=1;
+const STAGES=[];
+function tick(){
+  for(const S of STAGES) for(const tw of S.tws.slice()){
+    const p=Math.min(1,Math.max(0,(clock-tw.t0)/tw.d));
+    tw.fn(tw.e(p));
+    if(p>=1){const i=S.tws.indexOf(tw); if(i>=0) S.tws.splice(i,1); tw.res();}
+  }
+}
+function frame(t){
+  if(last!==null && !paused) clock+=Math.min(t-last,100)*SPEED;
+  last=t; tick();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const io=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+const lin=p=>p;
+const all=a=>Promise.all(a);
+
+function mk(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function makeStage(id){
+  const svg=document.getElementById(id);
+  const S={svg,layer:svg.querySelector('.layer'),meas:svg.querySelector('.meas'),tws:[],mc:{}};
+  S.tween=(d,fn,e=io)=>new Promise(res=>S.tws.push({t0:clock,d:Math.max(1,d),fn,e,res}));
+  S.wait=d=>S.tween(d,()=>{},lin);
+  S.measure=(s,fs=26)=>{
+    const k=fs+'|'+s; if(S.mc[k]) return S.mc[k];
+    const t=mk('text',{class:'w',style:'font-size:'+fs+'px'},S.meas); t.textContent=s;
+    const w=t.getComputedTextLength(); t.remove();
+    return (S.mc[k]=w||s.length*fs*.62);
+  };
+  STAGES.push(S); return S;
+}
+
+/* ---------- drawing objects ---------- */
+class O{
+  constructor(S){this.S=S;this.g=mk('g',{},S.layer);this.x=0;this.y=0;this.s=1;this.r=0;this.o=0;this.w=0;this.h=0;this.cls='';}
+  ap(){
+    this.g.setAttribute('transform',`translate(${this.x.toFixed(2)} ${this.y.toFixed(2)}) rotate(${this.r.toFixed(2)}) scale(${this.s.toFixed(3)})`);
+    this.g.style.opacity=this.o;
+    if(this.ln){this.ln.setAttribute('x1',(-this.w/2).toFixed(2));this.ln.setAttribute('x2',(this.w/2).toFixed(2));}
+    return this;
+  }
+  kill(){this.g.remove();}
+}
+function word(S,str,cls,x,y,o=0,fs=26){
+  const ob=new O(S); ob.kind='w'; ob.str=String(str); ob.cls=cls||''; ob.fs=fs;
+  ob.t=mk('text',{'text-anchor':'middle',dy:'.35em',class:'w '+ob.cls,style:`font-size:${fs}px`,'data-rc':'w'},ob.g); ob.t.textContent=ob.str;
+  ob.w=S.measure(ob.str,fs); ob.h=fs*1.15; ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+function hbar(S,w,x,y,o=0){
+  const ob=new O(S); ob.kind='b'; ob.ln=mk('line',{class:'bl',y1:0,y2:0},ob.g);
+  ob.w=w; ob.h=6; ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+// a small stacked fraction that moves as one piece
+function fpic(S,a,b,cls,x,y,o=0,fs=24){
+  const ob=new O(S); ob.kind='f'; ob.str=a+'/'+b; ob.cls=cls||''; ob.fs=fs;
+  const bw=Math.max(S.measure(a,fs),S.measure(b,fs))+14;
+  for(const [s,yy] of [[a,-.92*fs],[b,fs]]){const t=mk('text',{'text-anchor':'middle',dy:'.35em',y:yy,class:'w '+ob.cls,style:`font-size:${fs}px`,'data-rc':'w'},ob.g);t.textContent=s;}
+  mk('line',{class:'bl fb',x1:-bw/2,x2:bw/2,y1:0,y2:0},ob.g);
+  ob.w=bw; ob.h=2.3*fs; ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+function dots(S,n,cols,gap,r,x,y,o=0,cls=''){
+  const ob=new O(S); ob.kind='d'; ob.str='dots'+n; ob.cls=cls; ob.cs=[];
+  const rows=Math.ceil(n/cols);
+  for(let i=0;i<n;i++){
+    const cx=(i%cols-(cols-1)/2)*gap, cy=(Math.floor(i/cols)-(rows-1)/2)*gap;
+    ob.cs.push(mk('circle',{cx,cy,r,class:'dt '+cls,'data-rc':'dt'},ob.g));
+  }
+  ob.w=(cols-1)*gap+2*r; ob.h=(rows-1)*gap+2*r; ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+function sector(cx,cy,R,a0,a1){
+  const P=a=>[cx+R*Math.cos(a),cy+R*Math.sin(a)];
+  const [x0,y0]=P(a0),[x1,y1]=P(a1);
+  return `M${cx} ${cy}L${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`;
+}
+function pieInto(g,k,n,R,cx,cls){
+  mk('circle',{cx,cy:0,r:R,class:'pieb'},g);
+  const A=i=>-Math.PI/2+i*2*Math.PI/n;
+  for(let i=0;i<k;i++) mk('path',{d:sector(cx,0,R,A(i),A(i+1)),class:'pies '+cls,'data-rc':'pies'},g);
+  for(let i=0;i<n;i++) mk('line',{x1:cx,y1:0,x2:cx+R*Math.cos(A(i)),y2:R*Math.sin(A(i)),class:'piel'},g);
+  mk('circle',{cx,cy:0,r:R,class:'pieo'},g);
+}
+function pie(S,k,n,R,x,y,o=0,cls='cO'){
+  const ob=new O(S); ob.kind='p'; ob.str='pie'+k+'/'+n; ob.cls=cls;
+  pieInto(ob.g,k,n,R,0,cls); ob.w=ob.h=2*R; ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+// a circle with k of n parts shaded, and the fraction written next to it
+function pieFr(S,k,n,x,y,o=0){
+  const ob=new O(S); ob.kind='pf'; ob.str='pf'+k+'/'+n;
+  pieInto(ob.g,k,n,30,-34,'');
+  for(const [s,yy] of [[k,-22],[n,24]]){const t=mk('text',{'text-anchor':'middle',dy:'.35em',x:30,y:yy,class:'w',style:'font-size:24px','data-rc':'w'},ob.g);t.textContent=s;}
+  mk('line',{class:'bl',x1:18,x2:42,y1:0,y2:0},ob.g);
+  ob.w=124; ob.cx=-8; ob.h=64; ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+function calcObj(S,x,y){
+  const ob=new O(S); ob.kind='c';
+  mk('rect',{x:-75,y:-105,width:150,height:210,rx:16,class:'cbody'},ob.g);
+  mk('rect',{x:-63,y:-92,width:126,height:60,rx:7,class:'cdisp'},ob.g);
+  ob.ex=mk('text',{x:56,y:-70,'text-anchor':'end',class:'cexp'},ob.g);
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++) mk('rect',{x:-58+c*30,y:-18+r*29,width:25,height:23,rx:5,class:'ckey'},ob.g);
+  ob.w=150; ob.h=210; ob.x=x; ob.y=y; ob.o=0; return ob.ap();
+}
+function clone(ob){
+  const c=new O(ob.S); c.g.remove(); c.g=ob.g.cloneNode(true); ob.S.layer.appendChild(c.g);
+  c.g.querySelectorAll('.hot').forEach(e=>e.classList.remove('hot'));
+  for(const k of ['kind','str','cls','fs','w','h','x','y','s','cx']) c[k]=ob[k];
+  c.r=0; c.o=0;
+  if(ob.ln) c.ln=c.g.querySelector('line.bl');
+  c.t=c.g.querySelector('text');
+  return c.ap();
+}
+function recolor(ob,cls){
+  ob.g.querySelectorAll('[data-rc]').forEach(e=>e.setAttribute('class',e.dataset.rc+(cls?' '+cls:'')));
+  ob.cls=cls;
+}
+function anim(ob,props,d=1200,e=io){
+  const from={}; for(const k in props) from[k]=ob[k];
+  return ob.S.tween(d,p=>{for(const k in props) ob[k]=from[k]+(props[k]-from[k])*p; ob.ap();},e);
+}
+// a gentle swell and a small tilt, then back
+function swell(ob,d=1100){
+  const s0=ob.s;
+  return ob.S.tween(d,p=>{const b=Math.sin(Math.PI*p);ob.s=s0*(1+.12*b);ob.r=4*Math.sin(4*Math.PI*p)*b;ob.ap();},lin).then(()=>{ob.s=s0;ob.r=0;ob.ap();});
+}
+function hot(ob,on){(ob.ln||ob.t).classList.toggle('hot',on);}
+function ring(ob){
+  const r=new O(ob.S); r.kind='r';
+  mk('rect',{class:'ring',x:-(ob.w/2+12)+(ob.cx||0),y:-(ob.h/2+8),width:ob.w+24,height:ob.h+16,rx:14},r.g);
+  r.x=ob.x; r.y=ob.y; r.o=0; return r.ap();
+}
+async function highlight(ob){
+  if(ob.kind==='b'||ob.str==='·'){hot(ob,true); await all([swell(ob,1000),ob.S.wait(1000)]); return null;}
+  const r=ring(ob); await all([anim(r,{o:1},600),swell(ob,1100)]); return r;
+}
+async function unhighlight(ob,r){
+  if(r){await anim(r,{o:0},500); r.kill();} else {hot(ob,false); await ob.S.wait(500);}
+}
+// a copy grows out of its original and glides to its place; if the place shows something else, the copy turns into it
+async function fly(src,dst){
+  const group=Array.isArray(dst), tgt=group?dst[0]:dst;
+  const c=clone(src); await anim(c,{o:1},450);
+  const same=!group && 'wbf'.includes(src.kind) && src.kind===tgt.kind && src.str===tgt.str && src.cls===tgt.cls;
+  const props={x:tgt.x,y:tgt.y};
+  if(same && src.fs && tgt.fs) props.s=tgt.fs/src.fs;
+  if(same && src.kind==='b') props.w=tgt.w;
+  await anim(c,props,1200);
+  if(same){tgt.o=1;tgt.ap();c.kill();}
+  else{await all([anim(c,{o:0},650),...(group?dst:[dst]).map(o=>anim(o,{o:1},650))]); c.kill();}
+}
+async function clearLayer(S){
+  const kids=[...S.layer.children];
+  if(kids.length) await S.tween(600,p=>kids.forEach(k=>k.style.opacity=Math.min(+(k.style.opacity||1),1-p)));
+  S.layer.innerHTML='';
+}
+
+
+const W=(w,c,k,fs)=>({w:String(w),c:c||'',k,fs});
+const E=k=>W('=','',k);
+const DOT=k=>W('·','',k);
+const SL=k=>W('/','',k,34);
+const F=(n,d,k)=>({n,d,k});
+const FP=(a,b,c,k)=>({fr:[String(a),String(b)],c,k});
+const PD=(n,cols,c,k)=>{const gap=cols>=n?12:11, r=cols>=n?4.5:4; return {pic:(S,x,y)=>dots(S,n,cols,gap,r,x,y,0,c), pw:(cols-1)*gap+2*r, k};};
+const PP=(a,b,k)=>({pic:(S,x,y)=>pie(S,a,b,17,x,y,0,'cO'), pw:34, k});
+const RED=(p,a,b,f,ca='',cb='')=>F([W(a,ca,p+'a'),W('/','',p+'s',30),W(f,'cF',p+'f')],[W(b,cb,p+'b'),W('/','',p+'t',30),W(f,'cF',p+'g')],p+'L');
+const redSteps=(p,sa,sb)=>[['fly',sa,p+'a'],['fly',sb,p+'b'],['show',[p+'L']],['wait',500],['show',[p+'s',p+'f',p+'t',p+'g']],['wait',1100]];
+
+let AUTO=0;
+function itemW(S,it,fs){
+  if(it.num!=null) return numW(S,it.num,fs);
+  if(it.sign) return SIGN[it.sign].w*fs/24;
+  if(it.n) return Math.max(inW(S,it.n,fs),inW(S,it.d,fs))+16;
+  if(it.fr) return Math.max(S.measure(it.fr[0],fs),S.measure(it.fr[1],fs))+14;
+  if(it.pic) return it.pw;
+  return Math.max(S.measure(fmt(it.w),it.fs||fs),it.mw?S.measure(it.mw,it.fs||fs):0);
+}
+function inW(S,l,fs){return l.reduce((a,t)=>a+itemW(S,t,fs),0)+6*(l.length-1);}
+function placeIn(S,l,cx,y,fs,K){
+  let x=cx-inW(S,l,fs)/2; const objs=[];
+  l.forEach(t=>{const w=itemW(S,t,fs); objs.push(place(S,t,x+w/2,y,fs,K)); x+=w+6;});
+  return objs;
+}
+function place(S,it,cx,y,fs,K){
+  const k=it.k||('_'+(AUTO++)); let ob;
+  if(it.n){
+    ob=hbar(S,itemW(S,it,fs)-4,cx,y,0);
+    const a=placeIn(S,it.n,cx,y-.92*fs,fs,K), b=placeIn(S,it.d,cx,y+fs,fs,K);
+    K[k+'*']=[ob,...a,...b];
+  }
+  else if(it.fr) ob=fpic(S,it.fr[0],it.fr[1],it.c||'',cx,y,0,fs);
+  else if(it.pic) ob=it.pic(S,cx,y);
+  else if(it.num!=null) ob=numObj(S,it.num,it.c||'',cx,y,0,fs);
+  else if(it.sign) ob=signObj(S,it.sign,cx,y,0,fs);
+  else ob=word(S,fmt(it.w),it.c||'',cx,y,0,it.fs||fs);
+  K[k]=ob; return ob;
+}
+function buildRow(S,items,x0,y,fs,K){
+  let x=x0;
+  items.forEach((it,i)=>{if(i) x+=it.tight?3:14; const w=itemW(S,it,fs); place(S,it,x+w/2,y,fs,K); x+=w;});
+  return x;
+}
+// the value as a calculator shows it
+const cs=v=>String(+v.toFixed(9)).replace('.',',');
+
+
+/* --- calculator --- */
+async function calcStep(ctx,expr,res,dstKey,eqKey){
+  const {S,K}=ctx;
+  if(!ctx.C){ctx.C=calcObj(S,ctx.cx,ctx.cy); if(ctx.cs){ctx.C.s=ctx.cs; ctx.C.w*=ctx.cs; ctx.C.h*=ctx.cs; ctx.C.ap();} await anim(ctx.C,{o:1},800); await S.wait(300);}
+  const C=ctx.C;
+  if(ctx.CR){await anim(ctx.CR,{o:0},400); ctx.CR.kill(); ctx.CR=null;}
+  C.ex.textContent='';
+  const ring_=ring(C);
+  await all([anim(ring_,{o:1},700),swell(C,1100)]);
+  await S.wait(300);
+  for(const ch of fmt(expr)){C.ex.textContent+=ch; await S.wait(ch===' '?80:220);}
+  await S.wait(700);
+  const k_=C.s, rs=fmt(res), w=S.measure(rs,17*k_);
+  const r=word(S,rs,'',C.x+56*k_-w/2,C.y-48*k_,0,17*k_); ctx.CR=r;
+  await anim(r,{o:1},700); await S.wait(600);
+  await anim(ring_,{o:0},500); ring_.kill();
+  await S.wait(400);
+  if(eqKey) await anim(K[eqKey],{o:1},700);
+  await fly(r,K[dstKey]);
+  await S.wait(700);
+}
+
+// a copy of a/b glides to its place, then a and b trade places in arcs, one on each side of the bar
+async function flip(src,grp){
+  const S=src.S, fs=src.fs, [a,b]=src.str.split('/');
+  const top=word(S,a,src.cls,src.x,src.y-.92*fs,0,fs), bot=word(S,b,src.cls,src.x,src.y+fs,0,fs), bar=hbar(S,src.w-14,src.x,src.y,0);
+  const parts=[top,bot,bar];
+  await all(parts.map(o=>anim(o,{o:1},450)));
+  const tgt=grp[0], dx=tgt.x-src.x, dy=tgt.y-src.y;
+  await all([...parts.map(o=>anim(o,{x:o.x+dx,y:o.y+dy},1200)),anim(bar,{w:tgt.w},1200)]);
+  await S.wait(400);
+  const cx=tgt.x, yt=top.y, yb=bot.y, R=Math.max(top.w,bot.w)/2+16;
+  await S.tween(1500,p=>{
+    const sx=R*Math.sin(Math.PI*p);
+    top.x=cx+sx; top.y=yt+(yb-yt)*p; top.ap();
+    bot.x=cx-sx; bot.y=yb-(yb-yt)*p; bot.ap();
+  });
+  grp.forEach(o=>{o.o=1;o.ap();});
+  parts.forEach(o=>o.kill());
+}
+
+
+
+/* =====================================================================
+   FÖRÄNDRINGSFAKTOR
+   Purple = f.f., orange = nya, blue = gamla, green = highlighting and the step being done.
+   ===================================================================== */
+const UNITS={
+  p:{sign:'%',base:100,hops:2,round:3},
+  m:{sign:'‰',base:1000,hops:3,round:4},
+};
+const numVal=t=>parseFloat(String(t).replace('−','-').replace(',','.'));
+// a value as it is written here: decimal comma and a true minus sign
+const nf=v=>cs(v).replace('-','−');
+const simpleDiv=b=>Math.abs(b)<10||/^10+$/.test(String(b));
+const nl=g=>{g.nl=true; return g;};
+// a minus sign or a bracket sits right next to what it belongs to
+const TI=it=>Object.assign(it,{tight:true});
+const rowW=(S,g)=>g.reduce((a,it,i)=>a+itemW(S,it,FS)+(i?(it.tight?3:14):0),0);
+
+/* --- % and ‰ drawn as rings and a slash (the font has no ‰) --- */
+const SIGN={'%':{w:18,rings:[[-5,-5.5],[5,5.5]],sl:[-6.5,9,6.5,-9]}, '‰':{w:27,rings:[[-9,-5.5],[1.5,5.5],[9.5,5.5]],sl:[-10.5,9,2.5,-9]}};
+function signInto(g,sign,k){
+  const G=SIGN[sign];
+  G.rings.forEach(([x,y])=>mk('circle',{cx:x*k,cy:y*k,r:3.3*k,class:'sgn','data-rc':'sgn',style:`stroke-width:${2.3*k}px`},g));
+  const [a,b,c,d]=G.sl; mk('line',{x1:a*k,y1:b*k,x2:c*k,y2:d*k,class:'sgn','data-rc':'sgn',style:`stroke-width:${2.3*k}px`},g);
+}
+function signObj(S,sign,x,y,o=0,fs=24){
+  const ob=new O(S); ob.kind='sg'; ob.str=sign; ob.cls=''; ob.fs=fs;
+  signInto(ob.g,sign,fs/24); ob.w=SIGN[sign].w*fs/24; ob.h=fs*.9; ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+function signSVG(sign,px){
+  const G=SIGN[sign], k=px/24, W=(G.w+4)*k, H=24*k;
+  let s=`<svg width="${W.toFixed(1)}" height="${H.toFixed(1)}" viewBox="${(-W/2).toFixed(1)} ${(-H/2).toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" aria-hidden="true" style="display:inline-block;vertical-align:middle">`;
+  G.rings.forEach(([x,y])=>s+=`<circle cx="${x*k}" cy="${y*k}" r="${3.3*k}" fill="none" stroke="currentColor" stroke-width="${2.3*k}"/>`);
+  const [a,b,c,d]=G.sl; s+=`<line x1="${a*k}" y1="${b*k}" x2="${c*k}" y2="${d*k}" stroke="currentColor" stroke-width="${2.3*k}" stroke-linecap="round"/>`;
+  return s+'</svg>';
+}
+
+/* --- a number drawn one character per cell, spaced exactly like normal text, so its decimal mark can hop.
+   A hop: the mark arcs over the next digit while that digit slides into the mark's place. --- */
+const numCW=(S,fs)=>S.measure('0',fs);
+function numW(S,str,fs){return String(str).length*numCW(S,fs);}
+function numCell(ob,ch){const t=mk('text',{'text-anchor':'middle',dy:'.35em',class:'w '+ob.cls,style:`font-size:${ob.fs}px`,'data-rc':'w'},ob.g); t.textContent=ch===','?DM:ch; return {t,ch};}
+function numLayout(ob){ob.cs.forEach((c,i)=>{c.t.setAttribute('x',(ob.left+(c.pos!=null?c.pos:i)*ob.cw).toFixed(2)); c.t.setAttribute('y',(c.lift||0).toFixed(2));});}
+function numObj(S,str,cls,x,y,o=0,fs=24){
+  const ob=new O(S); ob.kind='n'; ob.str='#'+str; ob.cls=cls||''; ob.fs=fs; ob.cw=numCW(S,fs);
+  str=String(str); ob.cs=[...str].map(ch=>numCell(ob,ch));
+  // a whole number has its mark hidden at the end
+  if(!str.includes(',')){const c=numCell(ob,','); c.t.style.opacity=0; c.hid=true; ob.cs.push(c);}
+  ob.left=-(str.length-1)*ob.cw/2; ob.w=str.length*ob.cw; ob.h=fs*1.15;
+  numLayout(ob); ob.x=x; ob.y=y; ob.o=o; return ob.ap();
+}
+// a copy of a written number flies onto the cells of a hopping number, digit over digit, then becomes it
+async function flyNum(src,num){
+  const c=clone(src); await anim(c,{o:1},450);
+  const vis=num.cs.filter(x=>!x.hid).length, props={x:num.x+num.left+(vis-1)/2*num.cw,y:num.y};
+  if(src.fs&&num.fs) props.s=num.fs/src.fs;
+  await anim(c,props,1200);
+  await all([anim(c,{o:0},650),anim(num,{o:1},650)]); c.kill();
+}
+const markAt=ob=>ob.cs.findIndex(c=>c.ch===',');
+// a zero is written in front: the digits slide right one place to make room, the zero fades in
+async function frontZero(ob){const z=numCell(ob,'0'); z.t.style.opacity=0; ob.cs.unshift(z); const l0=ob.left-ob.cw; await ob.S.tween(700,p=>{ob.left=l0+ob.cw*p; z.t.style.opacity=p; numLayout(ob);}); ob.left=l0+ob.cw; numLayout(ob); return z;}
+const fadeCell=(ob,c,show)=>ob.S.tween(600,p=>c.t.style.opacity=show?p:1-p);
+async function swapHop(ob,dir){
+  const S=ob.S; let i=markAt(ob), nd=null;
+  // past the end there is no digit: a zero is drawn there as the mark passes
+  if(dir>0 && i===ob.cs.length-1){nd=numCell(ob,'0'); nd.t.style.opacity=0; ob.cs.push(nd);}
+  if(dir<0 && i===0){await frontZero(ob); i=1;}
+  numLayout(ob);
+  const j=i+dir, cm=ob.cs[i], dg=ob.cs[j];
+  await S.tween(900,p=>{cm.pos=i+dir*p; cm.lift=-18*Math.sin(Math.PI*p); dg.pos=j-dir*p; if(nd) nd.t.style.opacity=p; numLayout(ob);});
+  cm.pos=dg.pos=null; cm.lift=0; ob.cs[i]=dg; ob.cs[j]=cm; numLayout(ob);
+}
+// times 10 per hop: the mark moves right; a mark left at the end goes, zeros in front go and the number closes up
+async function hop(ob,n){
+  const S=ob.S;
+  for(let i=0;i<n;i++){await swapHop(ob,1); await S.wait(400);}
+  if(markAt(ob)===ob.cs.length-1){const c=ob.cs.pop(); await fadeCell(ob,c,false); c.t.remove();}
+  while(ob.cs.length>1 && ob.cs[0].ch==='0' && ob.cs[1].ch!==','){
+    const z=ob.cs[0]; await fadeCell(ob,z,false); z.t.remove(); ob.cs.shift(); ob.left+=ob.cw; numLayout(ob);
+    const l0=ob.left; await S.tween(700,p=>{ob.left=l0-ob.cw*p; numLayout(ob);});
+  }
+}
+// divided by 10 per hop: the mark (first shown at the end of a whole number) moves left, drawing zeros in front as it passes;
+// a zero goes before a mark at the front, and zeros at the very end of the decimals fade
+function leftZeros(k,n){let z=0; for(let i=0;i<n;i++){if(k===0){z++;k=1;} k--;} if(k===0) z++; return z;}
+async function hopLeft(ob,n){
+  const S=ob.S, m=ob.cs[markAt(ob)];
+  if(m.hid){await fadeCell(ob,m,true); m.hid=false; await S.wait(500);}
+  for(let i=0;i<n;i++){await swapHop(ob,-1); await S.wait(400);}
+  if(markAt(ob)===0){await frontZero(ob); await S.wait(300);}
+  while(ob.cs.length-1>markAt(ob) && ob.cs[ob.cs.length-1].ch==='0'){const z=ob.cs.pop(); await fadeCell(ob,z,false); z.t.remove();}
+  if(markAt(ob)===ob.cs.length-1){const c=ob.cs.pop(); await fadeCell(ob,c,false); c.t.remove();}
+}
+function numText(ob){return ob.cs.filter(c=>!c.hid).map(c=>c.ch).join('');}
+// a hopping number is written normally again once it has settled (same cells, so nothing moves)
+async function settle(K,key){
+  const ob=K[key], S=ob.S, t=fmt(numText(ob)), ww=S.measure(t,ob.fs), x0=ob.x+ob.left-ob.cw/2;
+  const w=word(S,t,ob.cls,x0+ww/2,ob.y,0,ob.fs);
+  await all([anim(ob,{o:0},400),anim(w,{o:1},400)]); ob.kill(); K[key]=w;
+}
+
+/* --- small helpers --- */
+function box(objs){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  objs.forEach(o=>{x0=Math.min(x0,o.x-o.w/2);x1=Math.max(x1,o.x+o.w/2);y0=Math.min(y0,o.y-o.h/2);y1=Math.max(y1,o.y+o.h/2);});
+  return {S:objs[0].S,x:(x0+x1)/2,y:(y0+y1)/2,w:x1-x0,h:y1-y0};
+}
+// faded copies float from where a thing is written to where it acts, and become it
+async function ghostTo(srcs,dst){
+  const cs_=srcs.map(clone);
+  await all(cs_.map(c=>anim(c,{o:.5},450)));
+  await all(cs_.map(c=>anim(c,{x:dst.x,y:dst.y,s:.6},1300)));
+  await all([...cs_.map(c=>anim(c,{o:0},650)),anim(dst,{o:1},650)]);
+  cs_.forEach(c=>c.kill());
+}
+async function ident(S,ob,name,cls){
+  const r=ring(ob);
+  await all([anim(r,{o:1},600),swell(ob,1100)]);
+  recolor(ob,cls);
+  const L=word(S,name,cls,ob.x,ob.y+ob.h/2+16,0,16);
+  await anim(L,{o:1},800); await S.wait(500);
+  await anim(r,{o:0},500); r.kill(); await S.wait(600);
+}
+// a part of the word is ringed, a short line grows down from it, and its meaning is written there
+async function explain(S,src,str,cls){
+  const r=ring(src);
+  await all([anim(r,{o:1},600),swell(src,1100)]);
+  recolor(src,cls);
+  const ln=new O(S); ln.x=src.x; ln.y=src.y; ln.o=1;
+  const l=mk('line',{x1:0,x2:0,y1:26,y2:26,class:'cn '+cls},ln.g); ln.ap();
+  await S.tween(700,p=>l.setAttribute('y2',(26+30*p).toFixed(2)));
+  const w=word(S,str,cls,src.x,src.y+76,0,24);
+  await anim(w,{o:1},800); await S.wait(500);
+  await anim(r,{o:0},500); r.kill(); await S.wait(500);
+  return w;
+}
+
+async function flip2(src,dst){
+  const [sb,st,sd]=src, S=sb.S;
+  const parts=[clone(sb),clone(st),clone(sd)], [bar,top,bot]=parts;
+  await all(parts.map(o=>anim(o,{o:1},450)));
+  const tgt=dst[0], dx=tgt.x-sb.x, dy=tgt.y-sb.y;
+  await all([...parts.map(o=>anim(o,{x:o.x+dx,y:o.y+dy},1200)),anim(bar,{w:tgt.w},1200)]);
+  await S.wait(400);
+  const cx=tgt.x, yt=top.y, yb=bot.y, R=Math.max(top.w,bot.w)/2+16;
+  await S.tween(1500,p=>{const sx=R*Math.sin(Math.PI*p); top.x=cx+sx; top.y=yt+(yb-yt)*p; top.ap(); bot.x=cx-sx; bot.y=yb-(yb-yt)*p; bot.ap();});
+  dst.forEach(o=>{o.o=1;o.ap();});
+  parts.forEach(o=>o.kill());
+}
+
+async function runSteps(ctx,steps){
+  const {S,K,G}=ctx;
+  const ref=s=>s.startsWith('G:')?G[s.slice(2)]:K[s];
+  const keys=l=>l.flatMap(k=>k.endsWith('*')?K[k]:[K[k]]);
+  for(const [op,a,b,c,d] of steps){
+    if(op==='show') await all(keys(a).map(o=>anim(o,{o:1},b||900)));
+    else if(op==='fly') await fly(ref(a),K[b]);
+    else if(op==='wait') await S.wait(a);
+    else if(op==='wig') await all(keys(a).map(o=>swell(o,1300)));
+    else if(op==='calc') await calcStep(ctx,a,b,c,d);
+    else if(op==='hidecalc'){ if(ctx.C){await all([anim(ctx.C,{o:0},700),ctx.CR?anim(ctx.CR,{o:0},700):null]); ctx.C.kill(); if(ctx.CR) ctx.CR.kill(); ctx.C=ctx.CR=null;} }
+    else if(op==='hop'){ await swell(K[c],1100); await hop(K[a],b); await settle(K,a);
+      const w=K[a]; await anim(K[c],{x:w.x+w.w/2+12+K[c].w/2},800); }
+    else if(op==='zeros'){
+      // the zeros at the end of the denominator are ringed, and so are the zeros of 100 (1000) written under it
+      const D=K[a], nz=String(b).length-1, cw=S.measure('0',D.fs);
+      const ref=word(S,String(b),'cF',0,D.y+36,0,20); ref.x=D.x+D.w/2-ref.w/2; ref.ap();
+      const cw2=S.measure('0',20);
+      const zr=(ob,c,h)=>{const r=new O(S); mk('rect',{class:'ring',x:-nz*c-3,y:-h/2,width:nz*c+6,height:h,rx:7},r.g); r.x=ob.x+ob.w/2; r.y=ob.y; r.o=0; return r.ap();};
+      const r1=zr(D,cw,D.fs*1.15);
+      await all([anim(r1,{o:1},600),swell(D,1000)]);
+      await anim(ref,{o:1},700);
+      const r2=zr(ref,cw2,24); await anim(r2,{o:1},600);
+      await S.wait(1800);
+      await all([r1,r2,ref].map(o=>anim(o,{o:0},700))); [r1,r2,ref].forEach(o=>o.kill());
+    }
+    else if(op==='flyc'){ const r=await highlight(K.t); await fly(K.t,K.c0); await unhighlight(K.t,r); await anim(K.ce,{o:1},700); await S.wait(600); }
+    else if(op==='flyh'){ const r=await highlight(K[c]); await fly(ref(a),K[b]); await unhighlight(K[c],r); }
+    else if(op==='showh'){ const r=await highlight(K[b]); await all(keys(a).map(o=>anim(o,{o:1},900))); await unhighlight(K[b],r); }
+    else if(op==='flip2') await flip2(K[a+'*'],K[b+'*']);
+    else if(op==='ghostg'){
+      // the sign is ringed, and faded copies of it become the fraction bar and 100 (1000)
+      const src=K[a], dst=K[b+'*'].filter(o=>o!==K['fa']), r=ring(src);
+      await anim(r,{o:1},600);
+      const g=clone(src); await anim(g,{o:.5},450);
+      await anim(g,{x:K[b].x,y:K[b].y+12,s:.8},1300);
+      await all([anim(g,{o:0},650),...dst.map(o=>anim(o,{o:1},650))]); g.kill();
+      await anim(r,{o:0},500); r.kill(); await S.wait(500);
+    }
+    else if(op==='dechop'){
+      // the number is copied, the sign (dividing by 100 or 1000) swells, and the mark hops left
+      const slot=K[b], src=K[a], [ip]=String(src.str).replace(DM,',').split(',');
+      const num=numObj(S,String(src.str).replace(DM,','),'',slot.x,slot.y,0,slot.fs);
+      num.left=-slot.w/2+num.cw/2; numLayout(num);
+      await flyNum(src,num); await S.wait(400);
+      await swell(K[c],1100);
+      await hopLeft(num,d);
+      K[b+'n']=num; await settle(K,b+'n'); K[b]=K[b+'n'];
+    }
+    else if(op==='tosign'){
+      const objs=keys(a), r=ring(box(objs));
+      await anim(r,{o:1},600); await S.wait(300);
+      await ghostTo(objs,K[b]);
+      await anim(r,{o:0},500); r.kill();
+    }
+  }
+}
+
+
+
+async function identBox(S,objs,name,cls){
+  const b=box(objs), r=ring(b);
+  await all([anim(r,{o:1},600),...objs.map(o=>swell(o,1100))]);
+  objs.forEach(o=>recolor(o,cls));
+  const L=word(S,name,cls,b.x,b.y+b.h/2+12,0,14); L.x=Math.max(L.x,X0+L.w/2); L.ap();
+  await anim(L,{o:1},800); await S.wait(500);
+  await anim(r,{o:0},500); r.kill(); await S.wait(500);
+}
+
+/* =====================================================================
+   FUNKTIONER
+   Orange = x (its axis, its numbers, its row in a table), blue = y, purple = points and graphs,
+   green = the equal steps and highlighting.
+   ===================================================================== */
+const fmtV=v=>{v=+(+v).toFixed(9); return v<0?'−'+fmt(cs(-v)):fmt(cs(v));};
+const clamp01=v=>Math.min(1,Math.max(0,v));
+
+/* --- small drawing pieces --- */
+function pathOb(S,d,cls,o=0){const ob=new O(S); ob.kind='p'; ob.el=mk('path',{d,class:cls},ob.g); ob.o=o; return ob.ap();}
+// drawn like a pen stroke
+async function drawIn(ob,dur){
+  const el=ob.el, L=el.getTotalLength()||1;
+  el.style.strokeDasharray=L; el.style.strokeDashoffset=L; ob.o=1; ob.ap();
+  await ob.S.tween(dur,p=>el.style.strokeDashoffset=L*(1-p));
+  el.style.strokeDasharray=''; el.style.strokeDashoffset='';
+}
+function lineOb(S,x1,y1,x2,y2,cls){
+  const ob=new O(S); ob.kind='l'; ob.el=mk('line',{x1,y1,x2,y2,class:cls},ob.g);
+  Object.assign(ob,{x1,y1,x2,y2}); ob.o=1; return ob.ap();
+}
+// a line grows from its start to (tx,ty)
+function grow(ln,tx,ty,d=900){
+  const x0=ln.x2, y0=ln.y2;
+  return ln.S.tween(d,p=>{ln.x2=x0+(tx-x0)*p; ln.y2=y0+(ty-y0)*p; ln.el.setAttribute('x2',ln.x2.toFixed(2)); ln.el.setAttribute('y2',ln.y2.toFixed(2));});
+}
+function dotOb(S,x,y,cls='pt',r=6){
+  const ob=new O(S); ob.kind='pt'; mk('circle',{cx:0,cy:0,r,class:cls},ob.g);
+  ob.w=ob.h=2*r; ob.x=x; ob.y=y; ob.s=.01; ob.o=1; return ob.ap();
+}
+async function pop(ob){await anim(ob,{s:1.35},380); await anim(ob,{s:1},300);}
+// a few things fade in one after the other
+function stagger(S,objs,step=110,d=420,to=1){
+  if(!objs.length) return Promise.resolve();
+  const T=(objs.length-1)*step+d, o0=objs.map(o=>o.o);
+  return S.tween(T,p=>objs.forEach((o,i)=>{o.o=o0[i]+(to-o0[i])*clamp01((p*T-i*step)/d); o.ap();}),lin);
+}
+function behind(S,ob){S.layer.insertBefore(ob.g,S.layer.firstChild);}
+async function fadeKill(objs,d=600){objs=objs.filter(Boolean); await all(objs.map(o=>anim(o,{o:0},d))); objs.forEach(o=>o.kill());}
+// words written side by side as one row, centred on cx (used for (3, 2) and (+, −))
+function wordRow(S,parts,cx,y,fs){
+  parts=parts.map(([t,c])=>[t.replace(/ /g,' '),c]);   // spaces that SVG text keeps
+  const ws=parts.map(([t])=>S.measure(t,fs)), W=ws.reduce((a,b)=>a+b,0); let x=cx-W/2;
+  return parts.map(([t,c],i)=>{const ob=word(S,t,c,x+ws[i]/2,y,0,fs); x+=ws[i]; return ob;});
+}
+
+function mono(xs,ys){
+  const n=xs.length, d=[], m=[];
+  for(let i=0;i<n-1;i++) d[i]=(ys[i+1]-ys[i])/(xs[i+1]-xs[i]);
+  m[0]=d[0]; m[n-1]=d[n-2];
+  for(let i=1;i<n-1;i++) m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+  for(let i=0;i<n-1;i++){
+    if(d[i]===0){m[i]=m[i+1]=0; continue;}
+    const a=m[i]/d[i], b=m[i+1]/d[i], s=a*a+b*b;
+    if(s>9){const t=3/Math.sqrt(s); m[i]=t*a*d[i]; m[i+1]=t*b*d[i];}
+  }
+  return x=>{let i=0; while(i<n-2 && x>xs[i+1]) i++;
+    const h=xs[i+1]-xs[i], t=(x-xs[i])/h, t2=t*t, t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*m[i+1];};
+}
+/* =====================================================================
+   LINJÄRA FUNKTIONER  (y = kx + m)
+   Orange = x (and Δx), blue = y (and Δy), purple = points and lines, green = highlighting.
+   ===================================================================== */
+const FF=26;   // formula size
+/* --- a function written as a row: y = kx + m --- */
+// f: {k, m} or with a fraction slope {kn, kd, m}
+const kOf=f=>f.kd?f.kn/f.kd:f.k;
+function kItems(f,p){
+  if(f.kd){const it=F([W(Math.abs(f.kn),'',p+'kn')],[W(f.kd,'',p+'kd')],p+'k'); return f.kn<0?[W('−','',p+'ks'),TI(it)]:[it];}
+  if(f.k===1) return [];
+  if(f.k===-1) return [W('−','',p+'k')];
+  return [W(fmtV(f.k),'',p+'k')];
+}
+function fItems(f,p){
+  const ks=kItems(f,p), x=W('x','cA',p+'x');
+  return [W('y','cB',p+'y'),E(p+'e'),...ks,ks.length?TI(x):x,...(f.m?[W(f.m>0?'+':'−','',p+'ms'),W(fmtV(Math.abs(f.m)),'',p+'m')]:[])];
+}
+// the pieces of the k term (the x alone when k = 1) and of the m term
+const kObjs=(K,p)=>['ks','k','kn','kd'].map(s=>K[p+s]).filter(Boolean).concat(K[p+'k']?[]:[K[p+'x']]);
+const mObjs=(K,p)=>[K[p+'ms'],K[p+'m']].filter(Boolean);
+function writeF(S,f,p,x,y,K,fs=FF){buildRow(S,fItems(f,p),x,y,fs,K); return Object.keys(K).filter(k=>k.startsWith(p)&&!k.endsWith('*')).map(k=>K[k]);}
+// y = kx + m, the general formula, in the upper right corner
+function writeGen(S,K,o=0){
+  const it=[W('y','cB','gy'),E('ge'),W('k','','gk'),TI(W('x','cA','gx')),W('+','','gp'),W('m','','gm')];
+  const w=it.reduce((a,t,i)=>a+itemW(S,t,24)+(i?(t.tight?3:14):0),0);
+  buildRow(S,it,700-w,30,24,K);
+  const objs=['gy','ge','gk','gx','gp','gm'].map(k=>K[k]); objs.forEach(o_=>{o_.o=o; o_.ap();}); return objs;
+}
+
+/* --- a coordinate system (G) ---
+   The grid fills a fixed window (top to bot, in pixels). The origin can slide up or down inside it (setOY),
+   so the same window shows other y values; the numbers on the y-axis slide with it and fade at the edges. */
+function graph(S,o){
+  const G=Object.assign({S,xl:{},yl:{}},o);
+  G.top=G.oy-G.yb*G.uy; G.bot=G.oy-G.ya*G.uy;
+  G.X=v=>G.ox+v/G.sx*G.ux; G.Y=v=>G.oy-v/G.sy*G.uy;
+  G.setOY=oy=>{G.oy=oy; G.ya=(oy-G.bot)/G.uy; G.yb=(oy-G.top)/G.uy; G.ymin=G.ya*G.sy; G.ymax=G.yb*G.sy;};
+  G.xmin=G.xa*G.sx; G.xmax=G.xb*G.sx; G.setOY(G.oy);
+  return G;
+}
+// all its pieces, invisible; show them at once (o=1) or drawn in order.  G.jr: the y numbers to make (more than are seen, if the origin will slide)
+function graphParts(G,names){
+  const S=G.S, fs=G.fs||13, xR=G.X(G.xmax);
+  const gp={grid:pathOb(S,'M0 0','grd'),ax:[pathOb(S,'M0 0','axl'),pathOb(S,'M0 0','axl')],heads:[pathOb(S,'M0 0','axh'),pathOb(S,'M0 0','axh')],tks:pathOb(S,'M0 0','tkp')};
+  behind(S,gp.grid);
+  G.xl={}; G.yl={};
+  G.xl[0]=G.yl[0]=word(S,'0','',G.ox-10,0,0,fs);
+  for(let i=G.xa;i<=G.xb;i++) if(i) G.xl[i]=word(S,fmtV(i*G.sx),'cA',G.ox+i*G.ux,0,0,fs);
+  const [j0,j1]=G.jr||[Math.ceil(G.ya-1e-6),Math.floor(G.yb+1e-6)];
+  for(let j=j0;j<=j1;j++) if(j){const t=fmtV(j*G.sy), w=S.measure(t,fs); G.yl[j]=word(S,t,'cB',G.ox-10-w/2,0,0,fs);}
+  if(names){const wx=S.measure(names[0],16), wy=S.measure(names[1],16);
+    gp.nm=[word(S,names[0],'cA',xR+30-wx/2,0,0,16),word(S,names[1],'cB',G.ox-10+wy/2,G.top-48,0,16)]; gp.nmDy=42;}
+  else{gp.nm=[word(S,'x','cA',xR+38,0,0,20),word(S,'y','cB',G.ox+18,G.top-26,0,20)]; gp.nmDy=0;}
+  layoutGP(G,gp,false);
+  const seen=j=>G.oy-j*G.uy>=G.top-.5 && G.oy-j*G.uy<=G.bot+.5;
+  gp.labs=[...Object.keys(G.xl).map(Number).sort((a,b)=>a-b).map(i=>G.xl[i]), ...Object.keys(G.yl).map(Number).filter(j=>j&&seen(j)).sort((a,b)=>a-b).map(j=>G.yl[j])];
+  gp.all=[gp.grid,...gp.ax,...gp.heads,gp.tks,...gp.labs,...gp.nm];
+  return gp;
+}
+// puts every piece where the origin now is; setO: also fade the y numbers that are outside the window
+function layoutGP(G,gp,setO){
+  const {ox,oy,top,bot,uy}=G, xL=G.X(G.xmin), xR=G.X(G.xmax);
+  let gd='', td='';
+  for(let i=G.xa;i<=G.xb;i++) if(i){const x=ox+i*G.ux; gd+=`M${x} ${bot}V${top}`; td+=`M${x} ${oy-5}v10`;}
+  for(let j=Math.ceil(G.ya-1e-6);j<=Math.floor(G.yb+1e-6);j++) if(j){const y=(oy-j*uy).toFixed(2); gd+=`M${xL} ${y}H${xR}`; td+=`M${ox-5} ${y}h10`;}
+  gp.grid.el.setAttribute('d',gd||'M0 0'); gp.tks.el.setAttribute('d',td||'M0 0');
+  gp.ax[0].el.setAttribute('d',`M${xL-(G.xa<0?12:0)} ${oy}H${xR+22}`);
+  gp.ax[1].el.setAttribute('d',`M${ox} ${bot+(G.ya<-1e-6?12:0)}V${top-22}`);
+  gp.heads[0].el.setAttribute('d',`M${xR+30} ${oy}l-12 -6v12z`);
+  gp.heads[1].el.setAttribute('d',`M${ox} ${top-30}l-6 12h12z`);
+  for(const i in G.xl){G.xl[i].y=oy+(+i?17:16); G.xl[i].ap();}
+  for(const j in G.yl) if(+j){const L=G.yl[j], y=oy-j*uy; L.y=y;
+    const d=Math.max(top-y,y-bot,0); if(setO) L.o=clamp01(1-d/18);
+    L.g.style.display=d>=18?'none':''; L.ap();}
+  gp.nm[0].y=oy+gp.nmDy; gp.nm[0].ap();
+}
+// the origin slides, so the window shows the y values that are needed
+async function shiftGraph(P,oy){
+  const G=P.G, o0=G.oy; if(Math.abs(oy-o0)<.5) return;
+  await P.S.tween(1800,p=>{G.setOY(o0+(oy-o0)*p); layoutGP(G,P.gp,true);});
+  P.oy=oy;
+}
+function showNow(objs){objs.forEach(o=>{o.o=1; o.ap();});}
+async function drawGraph(G,gp,nameSrc){
+  const S=G.S;
+  await all(gp.ax.map(a=>drawIn(a,1000)));
+  await all([...gp.heads.map(h=>anim(h,{o:1},400)),anim(gp.tks,{o:1},600),anim(gp.grid,{o:1},900)]);
+  await stagger(S,gp.labs,35,400);
+  if(nameSrc) await all([fly(nameSrc[0],gp.nm[0]),fly(nameSrc[1],gp.nm[1])]);
+  else await all(gp.nm.map(o=>anim(o,{o:1},700)));
+  await S.wait(500);
+}
+// the part of y = kx + m that lies on the grid
+function lineD(G,k,m){
+  let a=G.xmin, b=G.xmax;
+  if(k){const p=(G.ymin-m)/k, q=(G.ymax-m)/k; a=Math.max(a,Math.min(p,q)); b=Math.min(b,Math.max(p,q));}
+  return `M${G.X(a).toFixed(2)} ${G.Y(k*a+m).toFixed(2)}L${G.X(b).toFixed(2)} ${G.Y(k*b+m).toFixed(2)}`;
+}
+const lineOf=(G,k,m,o=0)=>{const l=pathOb(G.S,lineD(G,k,m),'lin',o); l.k=k; l.m=m; return l;};
+function setLineKM(G,l,k,m){l.k=k; l.m=m; l.el.setAttribute('d',lineD(G,k,m));}
+function axisTarget(G,ax,v){
+  const q=v/G['s'+ax], i=Math.round(q), L=G[ax+'l'];
+  if(Math.abs(q-i)<1e-9 && L[i]) return {ob:L[i],temp:false};
+  const t=fmtV(v), S=G.S;
+  if(ax==='x') return {ob:word(S,t,'cA',G.X(v),G.oy+17,0,G.fs||13),temp:true};
+  const w=S.measure(t,G.fs||13); return {ob:word(S,t,'cB',G.ox-10-w/2,G.Y(v),0,G.fs||13),temp:true};
+}
+async function flyTo(src,tg){await fly(src,tg.ob); if(!tg.temp) await swell(tg.ob,700);}
+
+/* --- a table with an x column and a y column --- */
+function tableFrame(S,hx,hy,x0,y0,n,fs=20){
+  const cw=Math.max(70,S.measure(hx,fs)+30), cw2=Math.max(70,S.measure(hy,fs)+30), rh=40;
+  const T={S,x0,y0,cw,cw2,rh,n,fs,xc:[],yc:[]};
+  T.cx=x0+cw/2; T.cy=x0+cw+cw2/2; T.ry=i=>y0+rh*(i+1)+8;
+  T.lines=pathOb(S,`M${x0} ${y0+rh*.55}H${x0+cw+cw2}M${x0+cw} ${y0-rh*.45}V${y0+rh*(n+.6)+8}`,'tbx');
+  T.hx=word(S,hx,'cA',T.cx,y0,0,fs); T.hy=word(S,hy,'cB',T.cy,y0,0,fs);
+  T.frame=[T.lines,T.hx,T.hy];
+  return T;
+}
+// one row by substitution: y = 2 · 1 + 3 = 5; the x comes from the table and the y goes back into it
+async function fillRow(S,f,T,i,xw,yw,fs=22){
+  const x=T.xv[i], y=+(kOf(f)*x+f.m).toFixed(9), K={}, p='w';
+  const xv=W(fmtV(x),'cA',p+'v'), br=x<0 && (f.kd||f.k!==1);
+  let it=[W('y','cB',p+'y'),E(p+'e')];
+  if(f.kd) it.push(...kItems(f,p),W('·','',p+'d'));
+  else if(f.k===-1) it.push(W('−','',p+'k'));
+  else if(f.k!==1) it.push(W(fmtV(f.k),'',p+'k'),W('·','',p+'d'));
+  const tight=it.length>2 && !it[it.length-1].k.endsWith('d');
+  if(br) it.push(tight?TI(W('(','',p+'b1')):W('(','',p+'b1'),TI(xv),TI(W(')','',p+'b2')));
+  else it.push(tight?TI(xv):xv);
+  if(f.m) it.push(W(f.m>0?'+':'−','',p+'ms'),W(fmtV(Math.abs(f.m)),'',p+'m'));
+  it.push(E(p+'r'),W(fmtV(y),'cB',p+'z'));
+  buildRow(S,it,xw,yw,fs,K);
+  const objs=Object.keys(K).filter(k=>!k.endsWith('*')).map(k=>K[k]);
+  const pre=objs.filter(o=>o!==K[p+'v']&&o!==K[p+'r']&&o!==K[p+'z']);
+  const r=ring(box([T.xc[i],T.yc[i]])); await anim(r,{o:1},400);
+  await all(pre.map(o=>anim(o,{o:1},600)));
+  await fly(T.xc[i],K[p+'v']);
+  await S.wait(500);
+  await anim(K[p+'r'],{o:1},500); await anim(K[p+'z'],{o:1},600);
+  await swell(K[p+'z'],800);
+  await fly(K[p+'z'],T.yc[i]);
+  await S.wait(300);
+  await all([...objs.map(o=>anim(o,{o:0},500)),anim(r,{o:0},500)]); objs.forEach(o=>o.kill()); r.kill();
+}
+// a point from a table row: both numbers go to their axes, dashed lines meet, the point pops
+async function plotRow(G,T,i){
+  const S=G.S, x=T.xv[i], y=T.yv[i], X=G.X(x), Y=G.Y(y);
+  const r=ring(box([T.xc[i],T.yc[i]])); await anim(r,{o:1},400);
+  const tx=axisTarget(G,'x',x), ty=axisTarget(G,'y',y);
+  await flyTo(T.xc[i],tx); await flyTo(T.yc[i],ty);
+  const v=lineOb(S,X,G.oy,X,G.oy,'dsA'), h=lineOb(S,G.ox,Y,G.ox,Y,'dsB');
+  await all([grow(v,X,Y,800),grow(h,X,Y,800)]);
+  const pt=dotOb(S,X,Y); await pop(pt);
+  await S.wait(300);
+  await all([fadeKill([v,h,tx.temp?tx.ob:null,ty.temp?ty.ob:null],500),anim(r,{o:0},500)]); r.kill();
+  return pt;
+}
+// the line through the points, drawn like a pen stroke, under the points
+async function drawLine(G,k,m,pts){
+  const l=lineOf(G,k,m); if(pts&&pts.length) G.S.layer.insertBefore(l.g,pts[0].g);
+  await drawIn(l,1800); return l;
+}
+// a table filled from the function, then the points and the line
+async function tableToLine(G,f,T,xs,keepGraph,gp,nameSrc,P,order){
+  const S=G.S;
+  T.xv=xs; T.yv=xs.map(x=>+(kOf(f)*x+f.m).toFixed(9));
+  T.xc=xs.map((x,i)=>word(S,fmtV(x),'cA',T.cx,T.ry(i),0,T.fs));
+  T.yc=T.yv.map((y,i)=>word(S,fmtV(y),'cB',T.cy,T.ry(i),0,T.fs));
+  P.extra.push(...T.xc,...T.yc);
+  await stagger(S,T.xc,120,500); await S.wait(500);
+  // the rows may be worked in their own order (easiest x first); the table stays in order
+  for(const i of (order||xs.map((_,j)=>j))) await fillRow(S,f,T,i,P.wx,P.wy,P.wfs);
+  if(gp){await drawGraph(G,gp,nameSrc); P.has.graph=true;}
+  else if(P.shiftTo!=null){const o=P.shiftTo; P.shiftTo=null; await shiftGraph(P,o);}
+  const pts=[]; for(let i=0;i<xs.length;i++) pts.push(await plotRow(G,T,i));
+  P.extra.push(...pts);
+  const l=await drawLine(G,kOf(f),f.m,pts); P.extra.push(l);
+  return {pts,l};
+}
+
+/* --- intercept and slope --- */
+// where a Δ label goes: outside the triangle, clear of the numbers on the axes
+function dxLabelAt(G,A,Bx,dx,dy){
+  const w=G.S.measure('Δx = '+fmtV(dx),17);
+  let x=Math.max((A[0]+Bx)/2,G.ox+10+w/2), y=A[1]+(dy>0?18:-18);
+  if(Math.abs(y-G.oy)<16){const gap=Math.abs(A[1]-G.oy); y=gap>=28?(A[1]+G.oy)/2:(dy>0?G.oy+38:G.oy-22);}
+  if(y>G.Y(G.ymin)+14) y=A[1]-20;
+  return [x,y];
+}
+function dyLabelAt(G,A,Bx,By,dy){
+  const w=G.S.measure('Δy = '+fmtV(dy),17);
+  let y=(A[1]+By)/2; if(Math.abs(y-G.oy)<28) y=G.oy-22;
+  return [Math.min(Bx+14+w/2,714-w/2),y];
+}
+// a right-angled step from (x0, y0): Δx along x (orange), then Δy along y (blue).
+// o.labels: 'after' = both sides first, then Δx = …, Δy = …;  'before' = Δx = … is written, then its side, then the same for Δy;  none = just the sides.
+// o.src = {x:[Δx word, number word], y:[...]}: these float from the k row to the labels (a missing number is written).
+async function kStep(G,x0,y0,dx,dy,extra,o={}){
+  const S=G.S, A=[G.X(x0),G.Y(y0)], Bx=G.X(x0+dx), By=G.Y(y0+dy), made=[], labs={}, src=o.src||{};
+  const label=async(which,val,sr)=>{
+    const c=which==='x'?'cA':'cB', at=which==='x'?dxLabelAt(G,A,Bx,dx,dy):dyLabelAt(G,A,Bx,By,dy);
+    const lab=wordRow(S,[[which==='x'?'Δx':'Δy',c],[' = ',''],[fmtV(val),c]],at[0],at[1],17);
+    made.push(...lab); extra.push(...lab); labs[which]=lab;
+    if(!sr){await stagger(S,lab,60,450); return;}
+    if(sr[1]){await all([fly(sr[0],lab[0]),fly(sr[1],lab[2])]); await anim(lab[1],{o:1},600);}
+    else{await fly(sr[0],lab[0]); await anim(lab[1],{o:1},500); await anim(lab[2],{o:1},600);}
+  };
+  const side=async which=>{
+    const ln=which==='x'?lineOb(S,A[0],A[1],A[0],A[1],'dxl'):lineOb(S,Bx,A[1],Bx,A[1],'dyl');
+    made.push(ln); extra.push(ln);
+    await (which==='x'?grow(ln,Bx,A[1],900):grow(ln,Bx,By,900));
+  };
+  if(o.labels==='after'){await side('x'); await side('y'); await S.wait(400); await label('x',dx,src.x); await S.wait(200); await label('y',dy,src.y);}
+  else if(o.labels==='before'){await label('x',dx,src.x); await side('x'); await S.wait(300); await label('y',dy,src.y); await side('y');}
+  else{await side('x'); await side('y');}
+  let pt=null; if(o.newPt!==false){pt=dotOb(S,Bx,By); extra.push(pt); await pop(pt);}
+  return {made,pt,lx:labs.x,ly:labs.y};
+}
+// each group gets its own ring, at the same time
+async function rings(S,groups){
+  const rs=groups.map(g=>ring(box(g))); await all(rs.map(r=>anim(r,{o:1},500)));
+  await all(groups.flat().map(o=>swell(o,1100))); await all(rs.map(r=>anim(r,{o:0},500))); rs.forEach(r=>r.kill());
+}
+async function together(S,objs){
+  const r=ring(box(objs)); await anim(r,{o:1},500);
+  await all(objs.map(o=>swell(o,1100))); await anim(r,{o:0},500); r.kill();
+}
+const rowObjs=K=>Object.keys(K).filter(k=>!k.endsWith('*')).map(k=>K[k]);
+
+/* m and k read from a line that is already drawn (part 2, and some applications).
+   L: where the rows go at the left: {x, ym, yk, yg, fs, unknown}.  unknown: no function is given; it is found from the line (and returned) */
+async function readMK(G,K,f,extra,L){
+  const S=G.S, k=kOf(f), dx=f.dx, dy=+(k*dx).toFixed(9), fs=L.fs||22, unk=!!L.unknown;
+  // m: the number in the function floats to where the line meets the y-axis (or, with no function, the point is just found there)
+  const mo=unk?[]:mObjs(K,'f'), X=G.X(0), Y=G.Y(f.m);
+  let r=unk?null:ring(box(mo.length?mo:[K.fy])); if(r) await anim(r,{o:1},500);
+  const A=dotOb(S,X,Y,'ptg',7); A.s=1; A.o=0; A.ap(); extra.push(A);
+  if(mo.length) await fly(mo[mo.length-1],A); else await anim(A,{o:1},700);
+  await pop(A);
+  const lab=G.yl[Math.round(f.m/G.sy)]; if(lab) await swell(lab,900);
+  if(r){await anim(r,{o:0},500); r.kill();}
+  // m = 3, under the function
+  const KM={}; buildRow(S,[W('m','','mm'),E('m1'),W(fmtV(f.m),'','mv')],L.x,L.ym,fs,KM); extra.push(...rowObjs(KM));
+  await all([anim(KM.mm,{o:1},600),anim(KM.m1,{o:1},600)]);
+  if(mo.length) await fly(mo[mo.length-1],KM.mv); else if(unk&&lab) await fly(lab,KM.mv); else await anim(KM.mv,{o:1},600);
+  await S.wait(700);
+  // k = Δy / Δx is written first
+  const KW={};
+  buildRow(S,[W('k','','kk'),E('k1'),F([W('Δy','cB','ka')],[W('Δx','cA','kb')],'kf'),E('k2'),F([W(fmtV(dy),'cB','kc')],[W(fmtV(dx),'cA','kd')],'kg'),E('k3'),W(fmtV(k),'','kr')],L.x,L.yk,fs,KW);
+  extra.push(...rowObjs(KW));
+  await all(['kk','k1','kf','ka','kb'].map(n=>anim(KW[n],{o:1},700)));
+  await S.wait(700);
+  // two points on the line are chosen first
+  const Bx=G.X(dx), By=G.Y(f.m+dy), B=dotOb(S,Bx,By); extra.push(B); await pop(B);
+  const r1=ring({S,x:X,y:Y,w:20,h:20}), r2=ring({S,x:Bx,y:By,w:20,h:20});
+  await all([anim(r1,{o:1},500),anim(r2,{o:1},500)]); await S.wait(600);
+  await all([anim(r1,{o:0},500),anim(r2,{o:0},500)]); r1.kill(); r2.kill();
+  // then the triangle between them; Δx and Δy float to it from the row and get their numbers
+  const st=await kStep(G,0,f.m,dx,dy,extra,{labels:'after',newPt:false,src:{x:[KW.kb],y:[KW.ka]}});
+  await S.wait(500);
+  // k = Δy / Δx = 2 / 1 = 2, with the numbers from the triangle
+  await all([anim(KW.k2,{o:1},500),anim(KW.kg,{o:1},500)]);
+  await fly(st.ly[2],KW.kc); await fly(st.lx[2],KW.kd);
+  await S.wait(500);
+  await anim(KW.k3,{o:1},500); await anim(KW.kr,{o:1},600);
+  // the k in the function and the k just found: the same number
+  if(unk) await swell(KW.kr,1000); else await rings(S,[kObjs(K,'f'),[KW.kr]]);
+  await S.wait(500);
+  // y = kx + m comes down under the two values, they take the places of k and m, and it is the function again
+  const KG={}; buildRow(S,[W('y','cB','gy'),E('ge'),W('k','','gk'),TI(W('x','cA','gx')),W('+','','gp'),W('m','','gm')],L.x,L.yg,fs,KG);
+  const gl=['gy','ge','gk','gx','gp','gm'];
+  if(K.gy) await all(gl.map(n=>fly(K[n],KG[n]))); else await all(gl.map(n=>anim(KG[n],{o:1},800)));
+  extra.push(...rowObjs(KG));
+  await S.wait(600);
+  const kv=word(S,fmtV(k),'',KG.gk.x,L.yg,0,fs), mv=word(S,fmtV(Math.abs(f.m)),'',KG.gm.x,L.yg,0,fs);
+  extra.push(kv,mv);
+  await all([fly(KW.kr,kv),anim(KG.gk,{o:0},900)]);
+  const jobs=[fly(KM.mv,mv),anim(KG.gm,{o:0},900)];
+  let ms=null; if(f.m<0){ms=word(S,'−','',KG.gp.x,L.yg,0,fs); extra.push(ms); jobs.push(anim(KG.gp,{o:0},900),anim(ms,{o:1},900));}
+  await all(jobs);
+  await S.wait(600);
+  // written the usual way, it is the same as the function at the top
+  const KR={}; buildRow(S,fItems(f,'r'),L.x,L.yg,fs,KR); const rr=rowObjs(KR); extra.push(...rr);
+  const was=[KG.gy,KG.ge,KG.gx,kv,mv,ms,f.m<0?null:KG.gp].filter(Boolean);
+  await all([...was.map(o_=>anim(o_,{o:0},800)),...rr.map(o_=>anim(o_,{o:1},800))]);
+  await S.wait(400);
+  if(unk){await together(S,rr); return KR;}
+  const fo=rowObjs(K).filter(o_=>Object.keys(K).some(n=>n.startsWith('f')&&K[n]===o_));
+  await all([together(S,fo),together(S,rr)]);
+  return KR;
+}
+/* the function that was found, used for an x beyond the graph: x = 25, then y = 15 · 25 + 40, then y = 415.
+   KR: the function row (prefix r).  L: {x, yx, yc, fs} */
+async function calcAt(S,f,KR,x,extra,L){
+  const fs=L.fs||22, y=+(kOf(f)*x+f.m).toFixed(9), KX={}, KC={}, KZ={};
+  buildRow(S,[W('x','cA','xx'),E('xe'),W(fmtV(x),'cA','xv')],L.x,L.yx,fs,KX); extra.push(...rowObjs(KX));
+  await all(rowObjs(KX).map(o=>anim(o,{o:1},800))); await S.wait(800);
+  const it=[W('y','cB','cy'),E('ce'),W(fmtV(f.k),'','ck'),W('·','','cd'),W(fmtV(x),'cA','cv')];
+  if(f.m) it.push(W(f.m>0?'+':'−','','cs'),W(fmtV(Math.abs(f.m)),'','cm'));
+  buildRow(S,it,L.x,L.yc,fs,KC); extra.push(...rowObjs(KC));
+  await all([anim(KC.cy,{o:1},600),anim(KC.ce,{o:1},600)]);
+  await fly(KR.rk,KC.ck); await anim(KC.cd,{o:1},500);
+  await fly(KX.xv,KC.cv);
+  if(f.m){await anim(KC.cs,{o:1},500); await fly(KR.rm,KC.cm);}
+  await S.wait(600);
+  buildRow(S,[W('y','cB','zy'),E('ze'),W(fmtV(y),'cB','zv')],L.x,L.yc+56,fs,KZ); extra.push(...rowObjs(KZ));
+  await all([anim(KZ.zy,{o:1},600),anim(KZ.ze,{o:1},600)]); await anim(KZ.zv,{o:1},700);
+  await swell(KZ.zv,900);
+  await rings(S,[rowObjs(KX),rowObjs(KZ)]);
+  // the answer as a sentence, one row per line; x values orange, y values blue
+  if(f.ans){
+    await S.wait(400);
+    const rows=f.ans.map((parts,i)=>{const w=parts.reduce((a,[t])=>a+S.measure(t.replace(/ /g,' '),18),0); return wordRow(S,parts,L.x+w/2,L.yc+118+i*30,18);});
+    extra.push(...rows.flat());
+    for(const r of rows) await all(r.map(o=>anim(o,{o:1},900)));
+  }
+}
+
+/* a line drawn from m and k alone (part 3, and some applications).  L: {x, yk, fs} for the k row */
+async function drawMK(G,K,f,extra,L){
+  const S=G.S, fs=L.fs||22, k=kOf(f);
+  // m: where the line starts on the y-axis
+  const mo=mObjs(K,'f'), A=[G.X(0),G.Y(f.m)];
+  let r=ring(box(mo.length?mo:[K.fy])); await anim(r,{o:1},500);
+  if(mo.length){const tg=axisTarget(G,'y',f.m); await flyTo(mo[mo.length-1],tg); if(tg.temp) extra.push(tg.ob);}
+  const a=dotOb(S,A[0],A[1]); extra.push(a); await pop(a);
+  await anim(r,{o:0},500); r.kill(); await S.wait(400);
+  // k = 2 = Δy / Δx = 2 / 1
+  const num=f.kd?f.kn:(f.kf?f.kf[0]:k), den=f.kd?f.kd:(f.kf?f.kf[1]:1);
+  const ko=kObjs(K,'f'); r=ring(box(ko)); await anim(r,{o:1},500);
+  const KW={}, it=[W('k','','kk'),E('k1')];
+  if(!f.kd) it.push(W(fmtV(k),'','kv'),E('k2'));
+  it.push(F([W('Δy','cB','ka')],[W('Δx','cA','kb')],'kf'),E('k3'),F([W(fmtV(num),'cB','kn')],[W(fmtV(den),'cA','kd')],'kg'));
+  buildRow(S,it,L.x,L.yk,fs,KW); extra.push(...rowObjs(KW));
+  await all(['kk','k1','kv','k2'].filter(n=>KW[n]).map(n=>anim(KW[n],{o:1},700)));
+  await S.wait(400);
+  await all(['kf','ka','kb'].map(n=>anim(KW[n],{o:1},700)));
+  await S.wait(400);
+  await all(['k3','kg','kn','kd'].map(n=>anim(KW[n],{o:1},700)));
+  await anim(r,{o:0},500); r.kill(); await S.wait(500);
+  // the first step: Δx = 1 floats to the graph, then its side is drawn; the same for Δy.  The second step: just the sides
+  const src={x:[KW.kb,KW.kd],y:[KW.ka,KW.kn]};
+  const s1=await kStep(G,0,f.m,den,num,extra,{labels:'before',src});
+  await S.wait(400);
+  const s2=await kStep(G,den,f.m+num,den,num,extra,{});
+  await S.wait(500);
+  const pts=[a,s1.pt,s2.pt];
+  const l=await drawLine(G,k,f.m,pts); extra.push(l);
+  // the steps have done their job: they stay, faint
+  await all([...s1.made,...s2.made].map(o_=>anim(o_,{o:.3},900)));
+  await all([...pts.map(p=>swell(p,1100)),...rowObjs(K).filter(o_=>Object.keys(K).some(n=>n.startsWith('f')&&K[n]===o_)).map(o_=>swell(o_,1100))]);
+}
+
+function fHTML(f){
+  const k=f.kd?`${f.kn<0?'−':''}<span class="mf"><span>${Math.abs(f.kn)}</span><span>${f.kd}</span></span>`:(f.k===1?'':f.k===-1?'−':fmtV(f.k));
+  const m=f.m?` ${f.m>0?'+':'−'} ${fmtV(Math.abs(f.m))}`:'';
+  return `<span class="kB">y</span>&nbsp;=&nbsp;${k}<span class="kA">x</span>${m.replace(/ /g,'&nbsp;')}`;
+}
+const lineIcon=k=>`<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M3 ${k>0?21:14}H28M${k>0?10:8} 23V2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 ${k>0?20:3}L24 ${k>0?3:22}" stroke="var(--cO)" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+/* =====================================================================
+   KAPITEL 2: shared pieces for the Repetition and Övningsprov pages.
+   Every problem is solved with the animations of the pages it belongs to: the formula triangles
+   (Andel / Förändring / f.f.), hopping decimal marks, the calculator, and m and k read from a graph.
+   ===================================================================== */
+const X0=24, Y0=254, FS=22, SFS=19, NB=' ';
+const rnd=v=>Math.round(v*1e9)/1e9;
+// large numbers are grouped in threes: 275 000
+const th=v=>{const [i,d]=nf(v).split(','); const g=i.replace('−','').length>4?i.replace(/(\d)(?=(\d{3})+$)/g,'$1'+NB):i; return d?g+','+d:g;};
+const newCtx=S=>({S,K:{},G:{},cx:640,cy:384,cs:.72});
+const rowAt=(c,items,y,x=X0)=>buildRow(c.S,items,x,y,FS,c.K);
+// steps of the engine, mixed with functions
+async function play(c,list){for(const s of list){if(typeof s==='function') await s(); else await runSteps(c,[s]);}}
+const showAll=(objs,d=900)=>all(objs.map(o=>anim(o,{o:1},d)));
+const withSign=(v,c,k,s)=>[W(v,c,k),...(s?[{sign:s,k:k+'s'}]:[])];
+
+/* --- the task: {R:word} marks a word with a role --- */
+function layText(S,text,o={}){
+  const wrap=o.wrap||690, dy=o.dy||46, sp=S.measure('a',SFS), R={}, objs=[]; let x=X0, y=o.y||30;
+  const toks=text.split(' ').map(tok=>{
+    let pre='', role=null, s=tok, tail='';
+    const m=tok.match(/^([^{]*)\{(\w+):([^}]+)\}(.*)$/);
+    if(m) [,pre,role,s,tail]=m;
+    else{const q=tok.match(/^([%‰])(.+)$/); if(q) [,s,tail]=q;}
+    const wp=pre?S.measure(pre,SFS):0, wt=tail?S.measure(tail,SFS):0;
+    const ws=SIGN[s]?SIGN[s].w*SFS/24:Math.max(S.measure(fmt(s),SFS),s==='?'&&o.qw?S.measure(o.qw,SFS):0);
+    return {pre,role,s,tail,wp,ws,wt};
+  });
+  toks.forEach(({pre,role,s,tail,wp,ws,wt},i)=>{
+    // words with the same role (a number and its unit) are never split between two lines
+    if(!role || !i || toks[i-1].role!==role){
+      let w=wp+ws+wt; for(let j=i+1;role && j<toks.length && toks[j].role===role;j++) w+=sp+toks[j].wp+toks[j].ws+toks[j].wt;
+      if(x>X0 && x+w>wrap){x=X0; y+=dy;}
+    }
+    if(pre){objs.push(word(S,pre,'',x+wp/2,y,0,SFS)); x+=wp;}
+    const ob=SIGN[s]?signObj(S,s,x+ws/2,y,0,SFS):word(S,fmt(s),'',x+ws/2,y,0,SFS);
+    objs.push(ob); if(role) (R[role]=R[role]||[]).push(ob);
+    x+=ws;
+    if(tail){objs.push(word(S,tail,'',x+wt/2,y,0,SFS)); x+=wt;}
+    x+=sp;
+  });
+  return {R,objs,y};
+}
+const numOf=l=>l&&l.find(o=>/\d/.test(o.str||''));
+const signOf=l=>l&&l.find(o=>o.kind==='sg');
+// part of the task is ringed, takes its colour and gets its name under it
+async function nameIt(S,objs,str,cls){
+  const b=box(objs), r=ring(b);
+  await all([anim(r,{o:1},600),...objs.map(o=>swell(o,1100))]);
+  objs.forEach(o=>recolor(o,cls));
+  const L=word(S,str,cls,b.x,b.y+b.h/2+12,0,14); L.x=Math.max(L.x,X0+L.w/2); L.ap();
+  await anim(L,{o:1},800); await S.wait(500);
+  await anim(r,{o:0},500); r.kill(); await S.wait(400);
+  return L;
+}
+async function askRing(S,objs){
+  const r=ring(box(objs)); await all([anim(r,{o:1},600),...objs.map(o=>swell(o,1100))]);
+  await S.wait(300); await anim(r,{o:0},500); r.kill(); await S.wait(400);
+}
+// the answer as a sentence: one list of [text, colour] per line
+async function answer(S,lines,y,x=X0){
+  await S.wait(500);
+  for(let i=0;i<lines.length;i++){
+    const parts=lines[i].map(([t,c])=>[fmt(t),c||'']);
+    const w=parts.reduce((a,[t])=>a+S.measure(t.replace(/ /g,NB),18),0);
+    await showAll(wordRow(S,parts,x+w/2,y+i*30,18));
+  }
+}
+
+/* --- the small formula triangle and the definition read off it --- */
+const DEFS={
+  A:{T:['Del','cA','D'],L:['Andel','cO','A'],R:['Hel','cB','H']},
+  F:{T:['Förändring','cA','F'],L:['Andel','cO','A'],R:['Start','cB','S']},
+  N:{T:['Nya','cA','N'],L:['f.f.','cO','f.f.'],R:['Gamla','cB','G']},
+};
+function triangle(S,kind){
+  const D=DEFS[kind], tri=mk('path',{class:'tri',d:'M582 104 L640 16 L698 104 Z'},S.layer); tri.style.opacity=0;
+  const T={T:word(S,D.T[2],D.T[1],640,52,0,18), bar:hbar(S,52,640,69,0), L:word(S,D.L[2],D.L[1],kind==='N'?612:613,89,0,kind==='N'?12:18),
+    dot:word(S,'·','',640,89,0,18), R:word(S,D.R[2],D.R[1],668,89,0,18)};
+  return {T,kind,show:()=>all([S.tween(1000,p=>tri.style.opacity=p),...Object.values(T).map(o=>anim(o,{o:1},1000))])};
+}
+// which: the asked-for corner (L = T / R, T = L · R, R = T / L); src: the asked-for word(s) in the task
+async function define(c,tri,which,src,y=190){
+  const {S,K}=c, D=DEFS[tri.kind], T=tri.T;
+  const it=(q,k)=>W(D[q][0],D[q][1],k);
+  const def=which==='T'?[it('T','t'),E('e1'),it('L','p0'),DOT('p1'),it('R','p2')]
+                       :[it(which,'t'),E('e1'),F([it('T','p0')],[it(which==='L'?'R':'L','p2')],'p1')];
+  const use=which==='T'?['L','dot','R']:['T','bar',which==='L'?'R':'L'];
+  const fade=which==='T'?['T','bar']:[which,'dot'];
+  const dw=def.reduce((a,t)=>a+itemW(S,t,FS),0)+14*(def.length-1);
+  rowAt(c,def,y,700-dw);
+  let r=ring(box(src)); await all([anim(r,{o:1},600),...src.map(o=>swell(o,1100))]);
+  await fly(src[0],K.t); await anim(r,{o:0},500); r.kill(); await S.wait(600);
+  const gh=clone(K.t);
+  await anim(gh,{o:.45},500); await anim(gh,{x:T[which].x,y:T[which].y,s:.7},1300);
+  await all([anim(gh,{o:0},900),...fade.map(f=>anim(T[f],{o:.2},1000))]); gh.kill();
+  await S.wait(600);
+  await anim(K.e1,{o:1},700); await S.wait(400);
+  for(let j=0;j<3;j++){
+    const o=T[use[j]]; r=await highlight(o); await fly(o,K['p'+j]); await unhighlight(o,r); await S.wait(400);
+  }
+  await S.wait(700);
+}
+
+/* --- pieces of working --- */
+// expand or reduce a fraction step by step: st = [['x',100], ['r',1000], …]
+function growFrac(st,n,d,sn,sd,cn,cd){
+  const rows=[], steps=[]; let sq='fr';
+  st.forEach(([op,k],i)=>{
+    const p='t'+i, sym=op==='x'?'·':'/', fz=op==='x'?FS:28, nn=op==='x'?n*k:n/k, dd=op==='x'?d*k:d/k;
+    rows.push([E(p+'e'),F([W(th(n),cn,p+'a'),W(sym,'',p+'s',fz),W(th(k),'cF',p+'f')],[W(th(d),cd,p+'b'),W(sym,'',p+'t',fz),W(th(k),'cF',p+'g')],p+'L'),E(p+'e2'),F([W(th(nn),'',p+'n')],[W(th(dd),'',p+'m')],p+'q')]);
+    steps.push(['show',[p+'e']],['fly',sn,p+'a'],['fly',sd,p+'b'],['show',[p+'L']],['wait',500],['show',[p+'s',p+'f',p+'t',p+'g']],['wait',1200],
+               ['show',[p+'e2']],['show',[p+'q*']],['wait',900]);
+    sn=p+'n'; sd=p+'m'; sq=p+'q'; cn=cd=''; n=nn; d=dd;
+  });
+  return {rows,steps,sn,sd,sq,n};
+}
+// = n/100 = n %: the bar and the 100 float into the sign
+function toSign(g,sign){
+  const last=g.rows[g.rows.length-1]; last.push(E('fe'),W(th(g.n),'','pn'),{sign,k:'ps'});
+  return [['show',['fe']],['fly',g.sn,'pn'],['tosign',[g.sd,g.sq],'ps'],['wait',500],['wig',['pn','ps']]];
+}
+// the decimal on a new row (y, at the "="): the sign appears, the mark hops, and the percentage is rounded
+function pctTail(c,x,y,full,neg,sign,res){
+  const {S,K}=c, hops=sign==='%'?2:3;
+  buildRow(S,[E('g2'),...(neg?[W('−','','gm')]:[]),neg?TI({num:full,k:'gn'}):{num:full,k:'gn'},{sign,k:'gs'}],x,y,FS,K);
+  return [['show',['g2']],...(neg?[['show',['gm']]]:[]),['fly','gq','gn'],['wait',500],['show',['gs']],['hop','gn',hops,'gs'],['wait',600],
+    async()=>{
+      const R={}; buildRow(S,[W('≈','','r0'),...(neg?[W('−','','rm')]:[]),neg?TI(W(res,'','rv')):W(res,'','rv'),{sign,k:'rs'}],K.gs.x+K.gs.w/2+14,y,FS,R);
+      await anim(R.r0,{o:1},700); const rest=Object.keys(R).filter(k=>k!=='r0').map(k=>R[k]);
+      await showAll(rest); await all(rest.map(o=>swell(o,1300))); c.res=rest;
+    }];
+}
+// f.f. = 1 ± the percentage as a decimal; its mark hops left as the sign swells
+function ffRow(c,y,p,A,neg,M){
+  const num=numOf(A), a=String(num.str).replace(DM,','), dec=cs(rnd(numVal(a)/100)), v=rnd(1+(neg?-1:1)*numVal(a)/100);
+  rowAt(c,[W('f.f.','cO',p+'0'),E(p+'e'),W('1','',p+'1'),W(neg?'−':'+','',p+'m'),W(dec,'',p+'2'),E(p+'f'),W(cs(v),'cO',p+'3')],y);
+  c.G[p+'A']=num; c.G[p+'P']=signOf(A); if(M) c.G[p+'M']=M[0];
+  return [['show',[p+'0',p+'e']],['wait',400],['show',[p+'1']],['wait',400],M?['fly','G:'+p+'M',p+'m']:['show',[p+'m']],
+    // the working needs plain keys
+    async()=>{c.K[p+'A']=num; c.K[p+'P']=signOf(A);},['dechop',p+'A',p+'2',p+'P',2],['wait',500],
+    ['show',[p+'f']],['show',[p+'3']],['wig',[p+'3']],['wait',700]];
+}
+
+/* --- percent problems --- */
+/* A change. S start, N new (with their sign when they are percentages), Q the asked-for word.
+   pp: the answer is the change itself, in procentenheter.  calc [digits shown, rounded answer] or frac [steps] gives it in percent. */
+async function changeEx(S,ex){
+  const c=newCtx(S), {K,G}=c; await clearLayer(S);
+  const tri=ex.pp?null:triangle(S,'F');
+  const {R,objs}=layText(S,ex.text,{wrap:tri?560:690});
+  const sg=signOf(R.S)?'%':null, f=rnd(ex.n-ex.s), yx=ex.pp?150:Y0;
+  G.S=numOf(R.S); G.N=numOf(R.N); G.Ss=signOf(R.S); G.Ns=signOf(R.N);
+  rowAt(c,[W('Förändring','cA','x0'),E('xe'),...withSign(th(ex.n),'','x1',sg),W('−','','xm'),...withSign(th(ex.s),'cB','x2',sg),E('xe2'),
+    W(nf(f),'cA','x3'),...(sg?[W('procentenheter','cA','xu',SFS-2)]:[])],yx);
+  await all([...(tri?[tri.show()]:[]),showAll(objs,1000)]); await S.wait(1300);
+  await nameIt(S,R.S,'Start','cB'); await nameIt(S,R.N,'Nytt','');
+  if(ex.pp) await askRing(S,R.Q);
+  const fin=['x3',...(sg?['xu']:[])];
+  await play(c,[['show',['x0','xe']],['fly','G:N','x1'],...(sg?[['fly','G:Ns','x1s']]:[]),['show',['xm']],['fly','G:S','x2'],...(sg?[['fly','G:Ss','x2s']]:[]),
+    ['wait',600],['show',['xe2']],['show',fin],['wig',fin],['wait',700]]);
+  if(ex.pp){await answer(S,ex.ans,yx+64); return;}
+  await define(c,tri,'L',R.Q);
+  const y1=Y0+78, neg=f<0;
+  rowAt(c,[W('Andel','cO','c0'),E('ce'),F([W(nf(f),'cA','a')],[W(th(ex.s),'cB','b')],'fr'),...(ex.calc?[E('c1'),W((neg?'−':'')+ex.calc[0],'','gq')]:[])],y1);
+  const xeq=K.ce.x-K.ce.w/2;
+  await play(c,[['flyc'],['flyh','x3','a','p0'],['showh',['fr'],'p1'],['flyh','G:S','b','p2'],['wait',900]]);
+  let yEnd;
+  if(ex.calc){
+    // the number that goes to the mark's row is the one without its minus sign
+    await play(c,[['calc',`${nf(f)} / ${nf(ex.s)}`,(neg?'−':'')+ex.calc[0],'gq','c1'],['hidecalc'],...pctTail(c,xeq,y1+78,ex.calc[0],neg,'%',ex.calc[1])]);
+    yEnd=y1+78;
+  }else{
+    const g=growFrac(ex.frac,f,ex.s,'a','b','cA','cB'), ts=toSign(g,'%');
+    g.rows.forEach((r,i)=>buildRow(S,r,xeq,y1+78*(i+1),FS,K));
+    await play(c,[...g.steps,...ts]); yEnd=y1+78*g.rows.length+8;
+  }
+  await answer(S,ex.ans,yEnd+64);
+}
+
+/* Andel, del och hel. D del, H hel, A andel (with its sign); ex.t 'andel' or 'del'.
+   q: the number that takes the place of a "?" in the task (then the name under the "?" starts the definition) */
+async function partEx(S,ex){
+  const c=newCtx(S), {K,G}=c; await clearLayer(S);
+  const tri=triangle(S,'A'), {R,objs}=layText(S,ex.text,{wrap:560,qw:ex.q});
+  await all([tri.show(),showAll(objs,1000)]); await S.wait(1300);
+  G.D=numOf(R.D); G.H=numOf(R.H); G.A=numOf(R.A); G.P=signOf(R.A);
+  if(R.A) await nameIt(S,R.A,'Andel','cO');
+  if(R.H) await nameIt(S,R.H,'Hel','cB');
+  if(R.D) await nameIt(S,R.D,'Del','cA');
+  let src=R.Q;
+  if(ex.q) src=[await nameIt(S,R.Q,ex.t==='del'?'Del':'Andel',ex.t==='del'?'cA':'cO')];
+  await define(c,tri,ex.t==='del'?'T':'L',src);
+  let last, yEnd;
+  if(ex.t==='del'){
+    const p=ex.a*ex.h, res=th(rnd(p/100));
+    rowAt(c,[W('Del','cA','c0'),E('ce'),W(ex.a,'cO','wa'),{sign:'%',k:'ws'},DOT('w1'),W(th(ex.h),'cB','wh')],Y0);
+    const xeq=K.ce.x-K.ce.w/2;
+    buildRow(S,[E('f0'),F([W(ex.a,'cO','fa')],[W('100','cO','fb')],'fl'),DOT('f1'),F([W(th(ex.h),'cB','m4')],[W('1','cF','m5')],'mH')],xeq,Y0+74,FS,K);
+    buildRow(S,[E('u0'),F([W(ex.a,'','u1'),W('·','','u2'),W(th(ex.h),'','u3')],[W('100','','u4'),W('·','','u5'),W('1','','u6')],'uL'),E('v0'),F([W(th(p),'','v1')],[W('100','','v2')],'vL'),E('z4'),W(res,'','q')],xeq,Y0+152,FS,K);
+    await play(c,[['flyc'],['flyh','G:A','wa','p0'],['fly','G:P','ws'],['showh',['w1'],'p1'],['flyh','G:H','wh','p2'],['wait',900],
+      ['show',['f0']],['fly','wa','fa'],['ghostg','ws','fl'],['show',['f1']],['fly','wh','m4'],['show',['mH']],['show',['m5']],['wait',1000],
+      ['show',['u0','uL']],['fly','fa','u1'],['show',['u2']],['fly','m4','u3'],['wait',300],['fly','fb','u4'],['show',['u5']],['fly','m5','u6'],['wait',900],
+      ['show',['v0','vL']],['show',['v1']],['show',['v2']],['wait',900],['wig',['vL*']],['show',['z4']],['show',['q']],['wig',['q']]]);
+    last='q'; yEnd=Y0+152;
+  }else{
+    rowAt(c,[W('Andel','cO','c0'),E('ce'),F([W(th(ex.d),'cA','a')],[W(th(ex.h),'cB','b')],'fr'),...(ex.calc?[E('c1'),W(ex.calc[0],'','gq')]:[])],Y0);
+    const xeq=K.ce.x-K.ce.w/2;
+    await play(c,[['flyc'],['flyh','G:D','a','p0'],['showh',['fr'],'p1'],['flyh','G:H','b','p2'],['wait',900]]);
+    if(ex.calc){
+      await play(c,[['calc',`${ex.d} / ${ex.h}`,ex.calc[0],'gq','c1'],['hidecalc'],...pctTail(c,xeq,Y0+78,ex.calc[0],false,ex.sign,ex.calc[1])]);
+      yEnd=Y0+78;
+    }else{
+      const g=growFrac(ex.frac,ex.d,ex.h,'a','b','cA','cB'), ts=toSign(g,'%');
+      g.rows.forEach((r,i)=>buildRow(S,r,xeq,Y0+78*(i+1),FS,K));
+      await play(c,[...g.steps,...ts]); last='pn'; yEnd=Y0+78*g.rows.length;
+    }
+  }
+  if(ex.q){
+    // the answer takes the place of the "?"
+    const q=R.Q[0], w=word(S,ex.q,q.cls,q.x,q.y,0,SFS);
+    await anim(q,{o:0},500); await fly(K[last],w); await swell(w,1100);
+  }else if(ex.ans) await answer(S,ex.ans,yEnd+64);
+}
+
+/* One or more changes after each other. G the old value; A1, A2 the percentages (M2 a word that makes the second one negative).
+   chg: [{neg}], tot: [times, result] when the f.f. are multiplied first, res the exact result, approx the rounded one. */
+async function factorEx(S,ex){
+  const c=newCtx(S), {K,G}=c; await clearLayer(S);
+  const tri=triangle(S,'N'), {R,objs}=layText(S,ex.text,{wrap:560});
+  await all([tri.show(),showAll(objs,1000)]); await S.wait(1300);
+  G.G=numOf(R.G);
+  await nameIt(S,R.G,'Gamla','cB');
+  for(let i=0;i<ex.chg.length;i++) await nameIt(S,R['A'+(i+1)],ex.chg[i].neg?'−':'+','');
+  let y=Y0; const dy=54, fk=[];
+  for(let i=0;i<ex.chg.length;i++){
+    const p='f'+i+'_'; await play(c,ffRow(c,y,p,R['A'+(i+1)],ex.chg[i].neg,R['M'+(i+1)]));
+    fk.push(p+'3'); y+=dy;
+  }
+  let ff=fk[0], ffv=K[ff].str.replace(DM,',');
+  if(ex.tot){
+    // the changes come after each other, so their f.f. are multiplied into one
+    c.cy=y+100;
+    if(R.Y) await nameIt(S,R.Y,'f.f. · f.f. · f.f.'.replace(/ /g,NB),'cO');
+    const src=ex.years?Array(ex.years).fill(fk[0]):fk, it=[W('f.f.','cO','t0'),E('te')];
+    src.forEach((k,i)=>{if(i) it.push(DOT('td'+i)); it.push(W(K[k].str.replace(DM,','),'cO','tv'+i));});
+    if(ex.years) it.push(E('tp'),W(ex.pow,'cO','tq'));
+    it.push(E('tf'),W(ex.tot[1],'cO','t3')); rowAt(c,it,y);
+    const st=[['show',['t0','te']]];
+    src.forEach((k,i)=>{if(i) st.push(['show',['td'+i]]); st.push(['fly',k,'tv'+i]);});
+    if(ex.years) st.push(['wait',500],['show',['tp','tq']],['wig',['tq']]);
+    st.push(['wait',600],['calc',ex.tot[0],ex.tot[1],'t3','tf'],['hidecalc'],['wig',['t3']],['wait',600]);
+    await play(c,st); ff='t3'; ffv=ex.tot[1]; y+=dy;
+  }
+  await define(c,tri,'T',R.Q);
+  y+=6; c.cy=y+62;
+  rowAt(c,[W('Nya','cA','c0'),E('ce'),W(ffv,'cO','wa'),DOT('w1'),W(th(ex.g),'cB','wh')],y);
+  const xeq=K.ce.x-K.ce.w/2;
+  buildRow(S,[E('d0'),W(th(ex.res),'','q'),W(ex.unit,'','un')],xeq,y+48,FS,K);
+  if(ex.approx) buildRow(S,[W('≈','','h0'),W(th(ex.approx),'','h1'),W(ex.unit,'','h2')],xeq,y+96,FS,K);
+  await play(c,[['flyc'],['flyh',ff,'wa','p0'],['showh',['w1'],'p1'],['flyh','G:G','wh','p2'],['wait',900],
+    ['calc',`${ffv} · ${ex.g}`,cs(ex.res),'q','d0'],['show',['un']],
+    ...(ex.approx?[['wait',500],['show',['h0']],['show',['h1','h2']],['wig',['h1','h2']]]:[['wig',['q','un']]]),['hidecalc']]);
+  await answer(S,ex.ans,y+(ex.approx?96:48)+56);
+}
+// the f.f. of one change
+async function ffEx(S,ex){
+  const c=newCtx(S); await clearLayer(S);
+  const {R,objs}=layText(S,ex.text); await showAll(objs,1000); await S.wait(1200);
+  if(R.M1) await nameIt(S,R.M1,'−','');
+  if(R.M2) await nameIt(S,R.M2,'+','');
+  await askRing(S,R.Q);
+  await play(c,ffRow(c,150,'f0_',R.A,!!R.M1,R.M1||R.M2));
+}
+
+/* --- graphs --- */
+const gridOf=(S,o)=>graph(S,Object.assign({sx:1,sy:1,xa:0,ya:0},o));
+// the function of a drawn line: m, then k, then y = kx + m
+async function readLineEx(S,ex){
+  const K={}; await clearLayer(S);
+  const go_=writeGen(S,K), {R,objs,y}=layText(S,ex.text,{wrap:470,dy:32});
+  await all([showAll(go_),showAll(objs,1000)]); await S.wait(700);
+  const G=gridOf(S,ex.grid), gp=graphParts(G,ex.names); await drawGraph(G,gp);
+  const l=lineOf(G,kOf(ex.f),ex.f.m); await drawIn(l,1800); await S.wait(600);
+  await askRing(S,R.Q);
+  await readMK(G,K,ex.f,[],{x:X0,ym:y+76,yk:y+154,yg:y+240,fs:20,unknown:true});
+}
+// a green tick or a grey cross, drawn like a pen stroke
+async function mark(S,x,y,ok){
+  const m=pathOb(S,ok?`M${x-9} ${y+1}l7 8l13 -18`:`M${x-8} ${y-8}l16 16M${x+8} ${y-8}l-16 16`,'mk '+(ok?'ok':'no')); await drawIn(m,700); return m;
+}
+// proportional: a straight line, and through origo. The first test that fails ends it.
+async function propTest(S,G,Q,end,straight,ans,y){
+  await askRing(S,Q);
+  const tx=(s,yy)=>{const w=S.measure(s.replace(/ /g,NB),20); return word(S,s.replace(/ /g,NB),'',X0+w/2,yy,0,20);};
+  const t1=tx('Rät linje?',y), t2=tx('Genom origo?',y+54);
+  await all([anim(t1,{o:1},800),anim(t2,{o:1},800)]); await S.wait(700);
+  let r=ring(t1); await all([anim(r,{o:1},500),anim(t2,{o:.3},500)]);
+  // a ruler is laid from the first point to the last one
+  const ru=lineOb(S,G.X(0),G.Y(0),G.X(0),G.Y(0),'rul'); await grow(ru,G.X(end[0]),G.Y(end[1]),1800); await S.wait(900);
+  await mark(S,X0+200,y,straight); await S.wait(500);
+  await anim(r,{o:0},500); r.kill();
+  if(straight){
+    await all([anim(ru,{o:0},600),anim(t2,{o:1},600)]);
+    r=ring(t2); await anim(r,{o:1},500);
+    const p=dotOb(S,G.X(0),G.Y(0),'ptg',7); await pop(p); await swell(p,1100); await S.wait(400);
+    await mark(S,X0+200,y+54,true); await anim(r,{o:0},500); r.kill();
+  }
+  await answer(S,ans,y+125);
+}
+
+/* --- an equation 0 = kx + m, solved by doing the same on both sides --- */
+function eqRow(c,L,R,key,xq,y){
+  const {S,K}=c, we=S.measure('=',FS), w=L.reduce((a,t,i)=>a+itemW(S,t,FS)+(i?(t.tight?3:14):0),0);
+  buildRow(S,L,xq-we/2-14-w,y,FS,K); place(S,E(key),xq,y,FS,K); buildRow(S,R,xq+we/2+14,y,FS,K);
+}
+// src: {z: the 0, k, x, ms, m: the pieces of the function}; m is negative here, so |m| is added on both sides
+async function solveZero(c,k,m,src,xq,y){
+  const {S,K}=c, ks=nf(k), am=nf(-m), x=rnd(-m/k), G=c.G; Object.assign(G,src);
+  const cancel=async objs=>{objs.forEach(o=>recolor(o,'cO')); await all(objs.map(o=>swell(o,1100))); await all(objs.map(o=>anim(o,{o:.18},900)));};
+  eqRow(c,[W('0','cB','a0')],[W(ks,'','a1'),TI(W('x','cA','a2')),W('−','','a3'),W(am,'','a4')],'ae',xq,y);
+  eqRow(c,[W('0','cB','b0'),W('+','cF','b5'),W(am,'cF','b6')],[W(ks,'','b1'),TI(W('x','cA','b2')),W('−','','b3'),W(am,'','b4'),W('+','cF','b7'),W(am,'cF','b8')],'be',xq,y+46);
+  eqRow(c,[W(am,'','d0')],[W(ks,'','d1'),TI(W('x','cA','d2'))],'de',xq,y+92);
+  eqRow(c,[F([W(am,'','g0')],[W(ks,'cF','g1')],'gL')],[F([W(ks,'','g2'),W('x','cA','g3')],[W(ks,'cF','g4')],'gR')],'ge_',xq,y+156);
+  eqRow(c,[W(nf(x),'','h0')],[W('x','cA','h1')],'he',xq,y+220);
+  await play(c,[['fly','G:z','a0'],['show',['ae']],['fly','G:k','a1'],['fly','G:x','a2'],['fly','G:ms','a3'],['fly','G:m','a4'],['wait',900],
+    ['show',['be']],async()=>{await all([['a0','b0'],['a1','b1'],['a2','b2'],['a3','b3'],['a4','b4']].map(([p,q])=>fly(K[p],K[q])));},
+    ['wait',300],['show',['b5','b6','b7','b8']],['wait',900],()=>cancel([K.b3,K.b4,K.b7,K.b8]),['wait',400],
+    ['show',['de']],['show',['d0']],async()=>{await all([fly(K.b1,K.d1),fly(K.b2,K.d2)]);},['wait',700],
+    ['show',['ge_']],async()=>{await all([fly(K.d0,K.g0),fly(K.d1,K.g2),fly(K.d2,K.g3)]);},['show',['gL','gR','g1','g4']],['wait',900],
+    ()=>cancel([K.g2,K.g4]),['wait',400],
+    ['show',['he']],['show',['h0']],['fly','g3','h1'],['wait',800]]);
+  // the sides trade places
+  const a=K.h0, b=K.h1, we=S.measure('=',FS)/2+14, ax=a.x, bx=b.x, at=xq+we+a.w/2, bt=xq-we-b.w/2;
+  await S.tween(1500,p=>{const s=Math.sin(Math.PI*p)*24; a.x=ax+(at-ax)*p; a.y=y+220-s; b.x=bx+(bt-bx)*p; b.y=y+220+s; a.ap(); b.ap();});
+  await all([swell(a,1100),swell(b,1100)]);
+  return a;
+}
+/* Where a line crosses the x-axis: there y is 0.  fo: the function's pieces {k, x, ms, m}; y0: top of the working */
+async function crossX(c,G,f,fo,y0,ans){
+  const {S,K}=c, k=kOf(f), x0=rnd(-f.m/k);
+  // the x-axis lights up, and the point where the line meets it pops
+  const hl=lineOb(S,G.X(G.xmin),G.oy,G.X(G.xmin),G.oy,'axg'); await grow(hl,G.X(G.xmax),G.oy,1300);
+  const p=dotOb(S,G.X(x0),G.oy,'ptg',7); await pop(p); await S.wait(300); await swell(p,1100);
+  rowAt(c,[W('y','cB','y0'),E('ye'),W('0','cB','y1')],y0);
+  await showAll([K.y0,K.ye]); await swell(G.yl[0],900); await fly(G.yl[0],K.y1); await S.wait(600);
+  const a=await solveZero(c,k,f.m,Object.assign({z:K.y1},fo),150,y0+50);
+  await anim(hl,{o:0},700);
+  // the point: x from the equation, y is 0
+  rowAt(c,[W('(','','q0'),TI(W(nf(x0),'cA','q1')),TI(W(',','','q2')),W('0','cB','q3'),TI(W(')','','q4'))],y0+325);
+  await showAll([K.q0,K.q2,K.q4]); await fly(a,K.q1); await fly(K.y1,K.q3); await S.wait(300);
+  const L=G.xl[Math.round(x0)];
+  await all([swell(p,1300),L?swell(L,1300):null,...['q0','q1','q2','q3','q4'].map(q=>swell(K[q],1300))]);
+}
+/* =====================================================================
+   REPETITION KAPITEL 2: one part per problem.  calc: a calculator is allowed (shown under the number)
+   ===================================================================== */
+// problem 6: k and m are read off by comparing with y = kx + m, column by column
+async function kmEx(S,f){
+  const K={}; await clearLayer(S);
+  const {R,objs}=layText(S,'Vilka är {K:k-värdet} och {M:m-värdet}?'); await showAll(objs,1000); await S.wait(1000);
+  const X=[46,86,126,152,192,232], fs=30, ya=104, yb=166;
+  const put=(s,cls,i,y,k)=>K[k]=word(S,s,cls,X[i],y,0,fs);
+  put('y','cB',0,ya,'gy'); put('=','',1,ya,'ge'); put('k','',2,ya,'gk'); put('x','cA',3,ya,'gx'); put('+','',4,ya,'gp'); put('m','',5,ya,'gm');
+  put('y','cB',0,yb,'fy'); put('=','',1,yb,'fe'); put(String(f.k),f.k===1?'cF':'',2,yb,'fk'); put('x','cA',3,yb,'fx'); put(f.m<0?'−':'+','',4,yb,'fs'); put(String(Math.abs(f.m)),'',5,yb,'fm');
+  const given=['fy','fe','fx','fs','fm',...(f.k===1?[]:['fk'])].map(k=>K[k]);
+  await showAll(given); await S.wait(700);
+  await showAll(['gy','ge','gk','gx','gp','gm'].map(k=>K[k])); await S.wait(800);
+  // x is 1 · x: the hidden 1 is written
+  if(f.k===1){await swell(K.fx,1100); await anim(K.fk,{o:1},900); await swell(K.fk,1300); await S.wait(500);}
+  buildRow(S,[W('k','','k0'),E('k1'),W(f.k,'','k2')],400,ya,26,K);
+  buildRow(S,[W('m','','m0'),E('m1'),...(f.m<0?[W('−','','m2'),TI(W(-f.m,'','m3'))]:[W(f.m,'','m3')])],400,yb,26,K);
+  const one=async(q,g,h,flies)=>{
+    await askRing(S,q);
+    const rs=[ring(box(g)),ring(box(h))]; await all([...rs.map(r=>anim(r,{o:1},500)),...[...g,...h].map(o=>swell(o,1100))]);
+    for(const [a,b,e] of flies){await all(a.map((o,i)=>fly(o,b[i]))); if(e) await anim(e,{o:1},500);}
+    await all(rs.map(r=>anim(r,{o:0},500))); rs.forEach(r=>r.kill()); await S.wait(600);
+  };
+  const neg=f.m<0;
+  await one(R.K,[K.gk],[K.fk],[[[K.gk],[K.k0],K.k1],[[K.fk],[K.k2]]]);
+  await one(R.M,neg?[K.gp,K.gm]:[K.gm],neg?[K.fs,K.fm]:[K.fm],[[[K.gm],[K.m0],K.m1],neg?[[K.fs,K.fm],[K.m2,K.m3]]:[[K.fm],[K.m3]]]);
+  await all(['k0','k1','k2','m0','m1','m2','m3'].filter(k=>K[k]).map(k=>swell(K[k],1300)));
+}
+// problem 8: the line is drawn, and y is 0 where it crosses the x-axis
+async function crossEx(S){
+  const c=newCtx(S), K=c.K; await clearLayer(S);
+  const f={k:-4,m:-8}, {R,objs}=layText(S,'Var skär linjen {Q:x-axeln}?');
+  const fo=writeF(S,f,'f',X0,82,K);
+  await showAll(objs,1000); await showAll(fo); await S.wait(700);
+  const G=gridOf(S,{ox:590,oy:168,ux:34,uy:34,xa:-4,xb:2,ya:-9,yb:2}), gp=graphParts(G); await drawGraph(G,gp);
+  await drawIn(lineOf(G,f.k,f.m),1800); await S.wait(500);
+  await askRing(S,R.Q);
+  await crossX(c,G,f,{k:K.fk,x:K.fx,ms:K.fms,m:K.fm},140);
+}
+// problem 10: apples
+const APPLES={ox:390,oy:470,ux:54,uy:64,xb:5,sy:10,yb:5,fs:13}, APN=['Vikt (kg)','Kostnad (kr)'];
+async function appleA(S){
+  await clearLayer(S);
+  const {R,objs,y}=layText(S,'Är kostnaden {Q:proportionell} mot vikten?'); await showAll(objs,1000); await S.wait(600);
+  const G=gridOf(S,APPLES), gp=graphParts(G,APN); await drawGraph(G,gp);
+  await drawIn(lineOf(G,10,0),1800); await S.wait(600);
+  await propTest(S,G,R.Q,[5,50],true,[[['Ja, grafen är en rät']],[['linje genom origo.']]],y+100);
+}
+const PARTS=[
+  {n:1,calc:true,h:520,list:[{b:'5195 → 5347',run:S=>changeEx(S,{s:5195,n:5347,calc:['0,02925…','3'],
+    text:'Antalet arbetslösa ökade från {S:5195} till {N:5347}. Med hur många {Q:procent} ökade antalet? Avrunda till hela procent.',
+    ans:[[['Antalet ökade med '],['3 %','cO'],['.']]]})}]},
+  {n:2,calc:true,h:520,list:[
+    {b:'a) procentenheter',run:S=>changeEx(S,{pp:true,s:8.2,n:7.7,
+      text:'Arbetslösheten minskade från {S:8,2} {S:%} till {N:7,7} {N:%}. Hur stor var minskningen i {Q:procentenheter}?',
+      ans:[[['Den minskade med '],['0,5 procentenheter','cA'],['.']]]})},
+    {b:'b) procent',run:S=>changeEx(S,{s:8.2,n:7.7,calc:['0,06097…','6,1'],
+      text:'Arbetslösheten minskade från {S:8,2} {S:%} till {N:7,7} {N:%}. Hur stor var minskningen i {Q:procent}? Avrunda till tiondels procent.',
+      ans:[[['Den minskade med '],['6,1 %','cO'],['.']]]})}]},
+  {n:3,calc:true,h:450,list:[{b:'50 av 7500',run:S=>partEx(S,{t:'andel',d:50,h:7500,sign:'‰',calc:['0,00666…','6,7'],
+    text:'{D:50} av {H:7500} apelsiner är ruttna. Hur stor {Q:andel} är det? Avrunda till tiondels promille.',
+    ans:[[['6,7 promille','cO'],[' av apelsinerna är ruttna.']]]})}]},
+  {n:4,calc:true,h:520,list:[{b:'4500 m + 45 %',run:S=>factorEx(S,{g:4500,chg:[{}],res:6525,approx:6500,unit:'m',
+    text:'En ubåt kan dyka till {G:4500} {G:m}. En ny modell kan dyka {A1:45} {A1:%} djupare. Hur {Q:djupt} kan den dyka? Avrunda till hundratal meter.',
+    ans:[[['Den kan dyka till '],['6500 m','cA'],['.']]]})}]},
+  {n:5,calc:true,h:560,list:[{b:'10'+NB+'000 kr + 15 % − 10 %',run:S=>factorEx(S,{g:10000,chg:[{},{neg:true}],tot:['1,15 · 0,9','1,035'],res:10350,unit:'kr',
+    text:'En fond är värd {G:10'+NB+'000} {G:kr}. Värdet stiger {A1:15} {A1:%} det första året och {M2:sjunker} {A2:10} {A2:%} det andra. Vad är {Q:värdet} sedan?',
+    ans:[[['Fonden är värd '],['10'+NB+'350 kr','cA'],['.']]]})}]},
+  {n:6,h:230,list:[{b:()=>'a)&nbsp;'+fHTML({k:5,m:4}),run:S=>kmEx(S,{k:5,m:4})},{b:()=>'b)&nbsp;'+fHTML({k:1,m:-3}),run:S=>kmEx(S,{k:1,m:-3})}]},
+  {n:7,h:500,list:[
+    {b:()=>'a) '+lineIcon(1),run:S=>readLineEx(S,{text:'Vilken är {Q:funktionen}?',f:{k:2,m:4,dx:1},grid:{ox:530,oy:332,ux:34,uy:34,xa:-4,xb:4,ya:-4,yb:6}})},
+    {b:()=>'b) '+lineIcon(-1),run:S=>readLineEx(S,{text:'Vilken är {Q:funktionen}?',f:{k:-2,m:3,dx:1},grid:{ox:490,oy:264,ux:34,uy:34,xa:-2,xb:5,ya:-4,yb:4}})}]},
+  {n:8,h:510,list:[{b:()=>fHTML({k:-4,m:-8}),run:crossEx}]},
+  {n:9,h:570,list:[{b:()=>lineIcon(1)+'Kostnad (kr)',run:S=>readLineEx(S,{text:'Kostnaden (y) för att tillverka x cykelslangar. Vilken är {Q:funktionen}?',
+    f:{k:4,m:1500,dx:500},grid:{ox:400,oy:510,ux:38,uy:33,sx:100,sy:500,xb:7,yb:11},names:['Antal','Kostnad (kr)']})}]},
+  {n:10,h:530,list:[{b:'a) proportionell?',run:appleA},
+    {b:'b) y = ?',run:S=>readLineEx(S,{text:'Kostnaden (y) för x kg äpplen. Vilken är {Q:funktionen}?',f:{k:10,m:0,dx:4},grid:APPLES,names:APN})}]},
+];
+/* =====================================================================
+   one section per problem: its number (and a small calculator when one is allowed) in the margin
+   ===================================================================== */
+// a button's label: plain text, or a function that returns HTML (made again when the decimal mark changes)
+const bHTML=b=>typeof b==='function'?b():`<span style="white-space:nowrap">${fmt(b)}</span>`;
+(function(){
+  let keys=''; for(let r=0;r<3;r++) for(let q=0;q<3;q++) keys+=`<rect x="${-7.5+q*5.5}" y="${14+r*5}" width="4" height="3.4" rx="1" fill="var(--mute)"/>`;
+  const calc=`<g transform="translate(40 56)"><rect x="-11" y="0" width="22" height="31" rx="3.5" class="cbody"/><rect x="-7.5" y="3.5" width="15" height="7" rx="1.5" class="cdisp"/>${keys}</g>`;
+  const foot=document.querySelector('.note');
+  PARTS.forEach(p=>{
+    const s=document.createElement('section'), gh=p.calc?90:54; s.className='sec'; s.id='sec'+p.n;
+    s.innerHTML=`<div class="glyph" aria-hidden="true"><svg viewBox="0 0 80 ${gh}" style="width:80px;height:${gh}px"><text x="40" y="42" text-anchor="middle" class="pnr">${p.n}</text>${p.calc?calc:''}</svg></div>
+    <div class="card"><svg class="stage" id="st${p.n}" viewBox="0 0 720 ${p.h}" role="img" aria-label="${p.n}"><g class="meas" opacity="0"></g><g class="layer"></g></svg>
+      <div class="bar"><div class="exs"></div>
+        <div class="ctl" id="ctl${p.n}" hidden>
+          <button class="pp replay" id="pp${p.n}" aria-label="pause" aria-pressed="false">❚❚</button>
+          <button class="replay" id="rp${p.n}" aria-label="replay">↻</button>
+          <button class="replay spd" aria-label="speed">1x</button>
+          <button class="replay skip" aria-label="skip to end"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1 1 L9 8 L1 15 Z M9 1 L17 8 L9 15 Z" fill="currentColor"/><rect x="18" y="1" width="3" height="14" rx="1" fill="currentColor"/></svg></button>
+        </div></div></div>`;
+    foot.before(s);
+  });
+})();
+/* =====================================================================
+   buttons, running, pausing, spotlight
+   ===================================================================== */
+let RUN=0, running=false;
+function setPaused(v){paused=v;document.querySelectorAll('.pp').forEach(pp=>{pp.setAttribute('aria-pressed',v);pp.textContent=v?'▶':'❚❚';pp.setAttribute('aria-label',v?'play':'pause');});}
+let liftTimer=null;
+function focusOn(sec,on){
+  clearTimeout(liftTimer);
+  if(on){
+    document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('active',s===sec));
+    document.body.classList.add('focusing');
+  }else{
+    // the card keeps its place above the dimmer until the dimmer has faded away
+    document.body.classList.remove('focusing');
+    liftTimer=setTimeout(()=>sec.classList.remove('active'),2200);
+  }
+}
+async function go(n,job){
+  const id=++RUN; STAGES.forEach(S=>S.tws=[]); running=true;
+  setPaused(false);
+  const sec=document.getElementById('sec'+n);
+  document.getElementById('ctl'+n).hidden=false;
+  focusOn(sec,true);
+  await document.fonts.ready;
+  if(id!==RUN) return false;
+  await job();
+  if(id!==RUN) return false;
+  running=false;
+  setTimeout(()=>{if(id===RUN&&!running) focusOn(sec,false);},1300);
+  return true;
+}
+
+const LAST={};
+const SECS={};
+PARTS.forEach(p=>{const S=makeStage('st'+p.n); SECS[p.n]={list:p.list,html:it=>bHTML(it.b),job:i=>p.list[i].run(S)};});
+function drawButtons(){
+  for(const n in SECS){
+    const box_=document.querySelector('#sec'+n+' .exs'); box_.innerHTML='';
+    SECS[n].list.forEach((it,i)=>{
+      const b=document.createElement('button'); b.dataset.i=i; b.innerHTML=SECS[n].html(it);
+      if(LAST[n]===i) b.classList.add('on');
+      b.addEventListener('click',()=>{if(!b.disabled) start(+n,i);}); box_.appendChild(b);
+    });
+  }
+}
+async function start(n,i){
+  LAST[n]=i;
+  document.querySelectorAll('#sec'+n+' .exs button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  await go(n,()=>SECS[n].job(i));
+}
+for(const n in SECS) document.getElementById('rp'+n).addEventListener('click',()=>{if(LAST[n]!=null) start(+n,LAST[n]);});
+
+// decimal mark
+const dmb=[...document.querySelectorAll('.dmbox button')];
+function setDM(m){
+  DM=m; try{localStorage.setItem('adh-dm',m);}catch(e){}
+  dmb.forEach(b=>b.setAttribute('aria-pressed',b.dataset.dm===m));
+  drawButtons(); showSpeed();
+}
+dmb.forEach(b=>b.addEventListener('click',()=>setDM(b.dataset.dm)));
+
+document.querySelectorAll('.pp').forEach(pp=>pp.addEventListener('click',()=>{if(running) setPaused(!paused);}));
+// speed: 0,5x → 1x → 1,5x → 2x → 4x → 0,5x
+const SPEEDS=[.5,1,1.5,2,4];
+try{const v=+localStorage.getItem('adh-sp'); if(SPEEDS.includes(v)) SPEED=v;}catch(e){}
+function showSpeed(){document.querySelectorAll('.spd').forEach(b=>{b.textContent=fmt(String(SPEED).replace('.',','))+'x'; b.setAttribute('aria-label','speed '+SPEED);});}
+document.querySelectorAll('.spd').forEach(b=>b.addEventListener('click',()=>{
+  SPEED=SPEEDS[(SPEEDS.indexOf(SPEED)+1)%SPEEDS.length]; try{localStorage.setItem('adh-sp',SPEED);}catch(e){}
+  showSpeed();
+}));
+// skip to end: the clock jumps from one finished movement to the next until the example is done
+const chan=new MessageChannel(), yieldNow=()=>new Promise(r=>{chan.port1.onmessage=()=>r(); chan.port2.postMessage(0);});
+let skipping=false;
+async function skipToEnd(){
+  if(!running || skipping) return;
+  const id=RUN; skipping=true; setPaused(false);
+  for(let guard=0; running && id===RUN && guard<200000; guard++){
+    let t=Infinity; for(const S of STAGES) for(const tw of S.tws) t=Math.min(t,tw.t0+tw.d);
+    if(t<Infinity){clock=Math.max(clock,t); tick();}
+    await yieldNow();
+  }
+  skipping=false;
+}
+document.querySelectorAll('.skip').forEach(b=>b.addEventListener('click',skipToEnd));
+setDM(DM);
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space' && running && !(e.target instanceof HTMLButtonElement)){e.preventDefault();setPaused(!paused);}
+});
+</script>
+</body>
+</html>
